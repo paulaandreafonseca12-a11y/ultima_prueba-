@@ -1,0 +1,455 @@
+﻿{% extends "base-clientes.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- ==========================================================
+     CONTENEDOR PRINCIPAL
+========================================================== -->
+<div class="container py-5 productos-galeria">
+    
+    <!-- TARJETA CONTENEDORA PRINCIPAL GLASSMORPHISM -->
+    <div class="card border border-white border-opacity-10 rounded-4 shadow-lg p-3 p-md-4 text-light bg-dark bg-opacity-75">
+
+        <!-- ENCABEZADO PRINCIPAL -->
+        <div class="text-center mb-4">
+            <h1 class="display-4 fw-bold text-uppercase text-warning mb-2 font-heading">
+                <i class=""></i>Productos de Cuidado Personal
+            </h1>
+            <p class="fs-5 text-light opacity-75 mb-3">
+                Descubre nuestra selección exclusiva de productos y marcas profesionales para barbería.
+            </p>
+            <hr class="w-25 mx-auto text-warning opacity-50 my-2" style="border-width: 2px;">
+        </div>
+
+        <div class="row g-4">
+
+            <!-- ==================================================
+                 COLUMNA IZQUIERDA (BUSCADOR Y CATEGORÍAS)
+            =================================================== -->
+            <div class="col-12 col-lg-3">
+                <div class="d-flex flex-column gap-3">
+
+                    <!-- BLOQUE BUSCAR -->
+                    <div class="card bg-black bg-opacity-75 border border-secondary border-opacity-25 rounded-4 p-3 shadow-lg">
+                        <label for="buscador-productos" class="fw-bold text-uppercase text-warning small mb-2 d-flex align-items-center gap-1">
+                            <i class="bi bi-search"></i> BUSCAR
+                        </label>
+                        <div class="position-relative">
+                            <div class="input-group input-group-sm rounded-3 overflow-hidden border border-secondary border-opacity-50">
+                                <span class="input-group-text bg-transparent border-0 text-white-50 ps-3">
+                                    <i class="bi bi-search"></i>
+                                </span>
+                                <input
+                                    id="buscador-productos"
+                                    type="search"
+                                    class="form-control bg-transparent border-0 text-white px-2 shadow-none py-2"
+                                    placeholder="Buscar producto..."
+                                    aria-label="Buscar productos"
+                                    autocomplete="off"
+                                    style="font-size: 0.9rem;"
+                                >
+                            </div>
+                            <div id="resultados-busqueda" class="list-group shadow mt-2 d-none position-absolute w-100 style-z-index"></div>
+                        </div>
+                    </div>
+
+                    <!-- BLOQUE CATEGORÍAS -->
+                    <div class="card bg-black bg-opacity-75 border border-secondary border-opacity-25 rounded-4 p-3 shadow-lg">
+                        <div class="fw-bold text-uppercase text-warning small mb-3 d-flex align-items-center gap-1">
+                            <i class="bi bi-tag-fill"></i> CATEGORÍAS
+                        </div>
+
+                        <div class="d-flex flex-column gap-1">
+                            <!-- TODAS LAS CATEGORÍAS -->
+                            <a href="{% url 'productos_galeria' %}?{% if marca_seleccionada %}marca={{ marca_seleccionada }}&amp;{% endif %}{% if orden %}orden={{ orden }}{% endif %}"
+                               class="sidebar-category-link d-flex justify-content-between align-items-center text-decoration-none px-3 py-2 rounded-3 {% if not categoria_seleccionada %}active{% endif %}">
+                                <span class="fw-medium">Todas las categorías</span>
+                                <span class="badge rounded-pill bg-dark border border-secondary text-white-50">{{ productos|length }}</span>
+                            </a>
+
+                            <!-- LISTA DINÁMICA DE CATEGORÍAS -->
+                            {% for cat in categorias %}
+                                <a href="{% url 'productos_galeria' %}?categoria={{ cat.codigo }}{% if marca_seleccionada %}&amp;marca={{ marca_seleccionada }}{% endif %}&amp;orden={{ orden }}"
+                                   class="sidebar-category-link d-flex justify-content-between align-items-center text-decoration-none px-3 py-2 rounded-3 {% if categoria_seleccionada == cat.codigo %}active{% endif %}">
+                                    <span class="text-truncate me-2">{{ cat.nombre }}</span>
+                                </a>
+                            {% endfor %}
+                        </div>
+
+                        <!-- FILTRO POR MARCAS -->
+                        {% if marcas %}
+                            <hr class="border-secondary opacity-50 my-3">
+                            <div class="fw-bold text-uppercase text-warning small mb-2">MARCAS</div>
+                            <div class="d-flex flex-wrap gap-1">
+                                <a href="{% url 'productos_galeria' %}?{% if categoria_seleccionada %}categoria={{ categoria_seleccionada }}&amp;{% endif %}orden={{ orden }}"
+                                   class="btn btn-sm btn-outline-warning border-opacity-20 rounded-pill px-2 py-1 fs-7 mb-1 {% if not marca_seleccionada %}btn-warning text-dark fw-bold border-0{% endif %}">
+                                    Todas
+                                </a>
+                                {% for m in marcas %}
+                                    <a href="{% url 'productos_galeria' %}?marca={{ m.codigo }}{% if categoria_seleccionada %}&amp;categoria={{ categoria_seleccionada }}{% endif %}&amp;orden={{ orden }}"
+                                       class="btn btn-sm btn-outline-warning border-opacity-20 rounded-pill px-2 py-1 fs-7 mb-1 {% if marca_seleccionada == m.codigo %}btn-warning text-dark fw-bold border-0{% endif %}">
+                                        {{ m.nombre }}
+                                    </a>
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+
+                </div>
+            </div>
+
+
+            <!-- ==================================================
+                 COLUMNA DERECHA (GRID DE PRODUCTOS)
+            =================================================== -->
+            <div class="col-12 col-lg-9">
+
+                <!-- BARRA SUPERIOR DE INFORMACIÓN Y ORDEN -->
+                <div class="card bg-black bg-opacity-75 border border-secondary border-opacity-25 rounded-4 p-3 mb-4 shadow-lg d-flex flex-row justify-content-between align-items-center flex-wrap gap-2">
+                    <div class="text-white-50 small">
+                        <span class="fw-bold text-warning">{{ productos|length }}</span> productos disponibles
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <select id="orden-productos" class="form-select form-select-sm bg-dark text-white border-secondary border-opacity-50 shadow-none rounded-3" style="width: auto; cursor: pointer;" aria-label="Ordenar productos">
+                            <option value="mas-vendidos" class="bg-dark text-white" {% if orden == "mas-vendidos" %}selected{% endif %}>Más vendidos</option>
+                            <option value="menor-precio" class="bg-dark text-white" {% if orden == "menor-precio" %}selected{% endif %}>Precio: Menor a Mayor</option>
+                            <option value="mayor-precio" class="bg-dark text-white" {% if orden == "mayor-precio" %}selected{% endif %}>Precio: Mayor a Menor</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- LISTADO DE PRODUCTOS EN REJILLA CON TARJETAS IGUALES A SERVICIOS -->
+                <div class="row g-4 justify-content-center align-items-stretch" id="lista-productos">
+                    {% for producto in productos %}
+                        <div class="col-12 col-sm-6 col-md-4 col-lg-3 d-flex align-items-stretch product-card-item"
+                             data-product-card
+                             data-id="{{ producto.codigo_producto }}"
+                             data-precio="{{ producto.precio_venta_actual }}"
+                             data-vendidos="{{ producto.total_vendido|default:'0' }}">
+
+                            <!-- Tarjeta de Producto Compacta (Estilo idéntico a Servicios) -->
+                            <div class="card bg-black bg-opacity-75 text-white border border-secondary border-opacity-25 rounded-4 shadow-lg overflow-hidden w-100 d-flex flex-column justify-content-between hover-scale">
+
+                                <!-- Imagen en Proporción 1:1 -->
+                                <div class="ratio ratio-1x1 overflow-hidden position-relative bg-dark">
+                                    <img src="{% if producto.imagen %}{{ producto.imagen.url }}{% else %}{% static 'img/Aceite.jpg' %}{% endif %}"
+                                         loading="lazy"
+                                         class="w-100 h-100 object-fit-cover"
+                                         alt="{{ producto.nombre }}"
+                                         onerror="this.onerror=null; this.src='{% static 'img/Fondo.png' %}';">
+
+                                    <!-- Botón Favorito -->
+                                    <button type="button" class="btn btn-sm btn-dark rounded-circle position-absolute top-0 end-0 m-2 p-1 d-flex align-items-center justify-content-center opacity-75 hover-opacity-100 style-z-index" style="width: 28px; height: 28px; background: rgba(0,0,0,0.6); border: none;">
+                                        <i class="bi bi-heart text-white-50 fs-7"></i>
+                                    </button>
+
+                                    <!-- Sombras integradas -->
+                                    <div class="position-absolute bottom-0 start-0 w-100 h-50 bg-gradient"></div>
+                                </div>
+
+                                <!-- Cuerpo de la Tarjeta -->
+                                <div class="card-body d-flex flex-column text-center p-3">
+
+                                    <!-- Categoría / Marca -->
+                                    <div class="text-uppercase fw-bold fs-8 text-warning-emphasis opacity-75 mb-1 text-truncate">
+                                        {% if producto.codigo_categoria %}
+                                            <span class="producto-categoria">{{ producto.codigo_categoria.nombre }}</span>
+                                        {% else %}
+                                            <span>Barbería</span>
+                                        {% endif %}
+                                        {% if producto.codigo_marca %}
+                                            <span class="text-body-secondary font-normal">| <span class="producto-marca">{{ producto.codigo_marca.nombre }}</span></span>
+                                        {% endif %}
+                                    </div>
+
+                                    <!-- Título del Producto (Altura mínima igualada) -->
+                                    <div class="mb-2 d-flex align-items-center justify-content-center" style="min-height: 44px;">
+                                        <h5 class="fw-bold text-warning text-uppercase font-heading mb-0 fs-6 producto-nombre text-truncate-2">
+                                            <span class="producto-nombre-animado">{{ producto.nombre }}</span>
+                                        </h5>
+                                    </div>
+
+                                    <!-- Descripción oculta para JS -->
+                                    <p class="d-none producto-descripcion">{{ producto.descripcion }}</p>
+
+                                    <!-- Precio -->
+                                    <h3 class="fw-bold mb-3 text-warning fs-5 producto-precio">{{ producto.precio_venta_actual|cop }}</h3>
+
+                                    <!-- Botón Agregar al Carrito -->
+                                    <div class="mt-auto pt-3 border-top border-secondary border-opacity-25">
+                                        <button type="button"
+                                                class="btn btn-warning btn-sm fw-bold rounded-pill w-100 shadow text-dark border-0 d-flex align-items-center justify-content-center gap-1"
+                                                onclick="agregarCarrito(
+                                                    event,
+                                                    {{ producto.codigo_producto }},
+                                                    '{{ producto.nombre|escapejs }}',
+                                                    {{ producto.precio_venta_actual|floatformat:0 }}
+                                                )">
+                                            <i class="bi bi-cart-plus me-1"></i>
+                                            <span>Agregar</span>
+                                        </button>
+                                    </div>
+
+                                </div>
+
+                            </div>
+                        </div>
+                    {% empty %}
+                        <!-- Estado sin productos -->
+                        <div class="col-md-8 my-4">
+                            <div class="card bg-black bg-opacity-75 border border-secondary border-opacity-25 rounded-4 text-center p-5 text-light shadow-lg">
+                                <div class="card-body">
+                                    <i class="bi bi-basket display-3 text-warning mb-3 d-block"></i>
+                                    <h4 class="fw-bold mb-2 text-warning">No hay productos disponibles</h4>
+                                    <p class="small mb-3 text-light opacity-75">
+                                        Actualmente no encontramos productos que coincidan con la sección seleccionada.
+                                    </p>
+                                    <a href="/" class="btn btn-outline-warning px-4 py-2 rounded-pill fw-bold">
+                                        <i class="bi bi-house-door me-2"></i>Ir al inicio
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+
+<!-- ==========================================================
+     ESTILOS CSS SOLO PARA MODO CLARO (MODO OSCURO INTACTO)
+========================================================== -->
+<style>
+    /* 1. Texto "productos disponibles" e íconos/placeholders en text-white-50 */
+    [data-bs-theme="light"] .productos-galeria .text-white-50,
+    body.light-mode .productos-galeria .text-white-50 {
+        color: #6c757d !important;
+    }
+
+    /* 2. Input del buscador y texto blanco dentro de controles claros */
+    [data-bs-theme="light"] .productos-galeria input.text-white,
+    body.light-mode .productos-galeria input.text-white {
+        color: #212529 !important;
+    }
+
+    [data-bs-theme="light"] .productos-galeria input.text-white::placeholder,
+    body.light-mode .productos-galeria input.text-white::placeholder {
+        color: #6c757d !important;
+    }
+
+    /* 3. Selector "Más vendidos" que quedaba oscuro con texto ilegible */
+    [data-bs-theme="light"] .productos-galeria #orden-productos,
+    body.light-mode .productos-galeria #orden-productos,
+    body.theme-light .productos-galeria #orden-productos {
+        background-color: #ffffff !important;
+        color: #212529 !important;
+        border-color: #ced4da !important;
+        color-scheme: light;
+    }
+
+    [data-bs-theme="light"] .productos-galeria #orden-productos option,
+    body.light-mode .productos-galeria #orden-productos option,
+    body.theme-light .productos-galeria #orden-productos option {
+        background-color: #ffffff !important;
+        color: #212529 !important;
+    }
+
+    /* 4. Mejora contraste de amarillos (número 11 y precios) sobre fondo blanco */
+    [data-bs-theme="light"] .productos-galeria .text-warning,
+    body.light-mode .productos-galeria .text-warning {
+        color: #b45309 !important;
+    }
+
+    /* 5. Desplegable de resultados del buscador en modo claro */
+    [data-bs-theme="light"] .productos-galeria #resultados-busqueda .list-group-item,
+    body.light-mode .productos-galeria #resultados-busqueda .list-group-item {
+        background: #ffffff !important;
+        color: #212529 !important;
+        border-color: rgba(180, 83, 9, 0.35) !important;
+    }
+</style>
+
+<!-- ==========================================================
+     JAVASCRIPT ORIGINAL INTACTO
+========================================================== -->
+<script>
+function filtrarProductos() {
+    const input = document.getElementById("buscador-productos");
+    const resultados = document.getElementById("resultados-busqueda");
+
+    if (!input || !resultados) return;
+
+    const texto = input.value.trim().toLowerCase();
+    const productos = document.querySelectorAll("[data-product-card]");
+
+    resultados.innerHTML = "";
+
+    if (texto === "") {
+        productos.forEach(card => card.classList.remove("d-none"));
+        resultados.classList.add("d-none");
+        return;
+    }
+
+    let encontrados = 0;
+
+    productos.forEach(card => {
+        const nombre = card.querySelector(".producto-nombre")?.textContent.trim() || "";
+        const descripcion = card.querySelector(".producto-descripcion")?.textContent.trim() || "";
+        const categoria = card.querySelector(".producto-categoria")?.textContent.trim() || "";
+        const marca = card.querySelector(".producto-marca")?.textContent.trim() || "";
+        const imagen = card.querySelector("img")?.src || "";
+        const precio = card.querySelector(".producto-precio")?.textContent.trim() || "";
+
+        const coincide =
+            nombre.toLowerCase().includes(texto) ||
+            descripcion.toLowerCase().includes(texto) ||
+            categoria.toLowerCase().includes(texto) ||
+            marca.toLowerCase().includes(texto);
+
+        if (coincide) {
+            card.classList.remove("d-none");
+            encontrados++;
+
+            const resultado = document.createElement("button");
+            resultado.type = "button";
+            resultado.className = "list-group-item list-group-item-action text-white";
+            resultado.style.background = "rgba(15, 15, 15, 0.95)";
+            resultado.style.border = "1px solid rgba(255, 193, 7, 0.4)";
+
+            resultado.innerHTML = `
+                <div class="d-flex align-items-center gap-2">
+                    <img src="${imagen}" alt="${nombre}" class="rounded" width="40" height="40" style="object-fit: cover;">
+                    <div class="flex-grow-1 text-start overflow-hidden">
+                        <div class="fw-bold text-truncate small">${nombre}</div>
+                        <div class="small text-warning fw-bold">${window.formatearMonedaCOP(precio)}</div>
+                    </div>
+                </div>
+            `;
+
+            resultado.addEventListener("click", function() {
+                input.value = nombre;
+                productos.forEach(producto => producto.classList.add("d-none"));
+                card.classList.remove("d-none");
+                resultados.classList.add("d-none");
+
+                setTimeout(function() {
+                    card.scrollIntoView({ behavior: "smooth", block: "center" });
+                }, 50);
+
+                card.style.outline = "2px solid #ffc107";
+                card.style.boxShadow = "0 0 20px rgba(255, 193, 7, 0.6)";
+
+                setTimeout(function() {
+                    card.style.outline = "";
+                    card.style.boxShadow = "";
+                }, 1500);
+            });
+
+            resultados.appendChild(resultado);
+        } else {
+            card.classList.add("d-none");
+        }
+    });
+
+    if (encontrados === 0) {
+        resultados.innerHTML = `
+            <div class="list-group-item text-center py-3 text-white small" style="background: rgba(15, 15, 15, 0.95);">
+                No hay coincidencias
+            </div>
+        `;
+    }
+
+    resultados.classList.remove("d-none");
+}
+
+document.addEventListener("click", function(event) {
+    const buscador = document.getElementById("buscador-productos");
+    const resultados = document.getElementById("resultados-busqueda");
+
+    if (buscador && resultados && !buscador.contains(event.target) && !resultados.contains(event.target)) {
+        resultados.classList.add("d-none");
+    }
+});
+
+document.addEventListener("keydown", function(event) {
+    if (event.key === "Escape") {
+        const resultados = document.getElementById("resultados-busqueda");
+        if (resultados) resultados.classList.add("d-none");
+    }
+});
+
+document.addEventListener("DOMContentLoaded", function() {
+    actualizarContador();
+    const input = document.getElementById("buscador-productos");
+    if (input) {
+        input.addEventListener("input", filtrarProductos);
+    }
+
+    const selectorOrden = document.getElementById("orden-productos");
+    if (selectorOrden) {
+        selectorOrden.addEventListener("change", function() {
+            const url = new URL(window.location.href);
+            url.searchParams.set("orden", this.value);
+            window.location.assign(url.toString());
+        });
+    }
+});
+
+function agregarCarrito(event, id, nombre, precio) {
+    let carrito = JSON.parse(localStorage.getItem(window.CARRITO_STORAGE_KEY)) || [];
+    let productoExistente = carrito.find(p => p.id === id);
+
+    if (productoExistente) {
+        productoExistente.cantidad++;
+    } else {
+        carrito.push({
+            id: id,
+            nombre: nombre,
+            precio: precio,
+            cantidad: 1,
+            tipo: "producto"
+        });
+    }
+
+    localStorage.setItem(window.CARRITO_STORAGE_KEY, JSON.stringify(carrito));
+    actualizarContador();
+
+    const btn = event.target.closest("button");
+    if (!btn) return;
+
+    const contenidoOriginal = btn.innerHTML;
+    btn.innerHTML = "<i class='bi bi-check-circle me-1'></i><span>¡Listo!</span>";
+    btn.classList.remove("btn-warning", "text-dark");
+    btn.classList.add("btn-success", "text-white");
+
+    setTimeout(function() {
+        btn.innerHTML = contenidoOriginal;
+        btn.classList.remove("btn-success", "text-white");
+        btn.classList.add("btn-warning", "text-dark");
+    }, 1000);
+}
+
+function actualizarContador() {
+    let carrito = JSON.parse(localStorage.getItem(window.CARRITO_STORAGE_KEY)) || [];
+    let total = carrito.reduce((acc, producto) => acc + producto.cantidad, 0);
+    const contador = document.getElementById("contador");
+
+    if (!contador) return;
+
+    if (total > 0) {
+        contador.textContent = total;
+        contador.classList.remove("d-none");
+    } else {
+        contador.classList.add("d-none");
+    }
+}
+
+</script>
+
+{% endblock content %}

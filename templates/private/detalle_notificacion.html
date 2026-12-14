@@ -1,0 +1,151 @@
+{% extends plantilla_base %}
+{% load static %}
+
+{% block content %}
+<div class="container py-5 private-detalle-notificacion__div-1 notification-detail">
+
+  <a href="{% if plantilla_base == 'base-admin.html' %}{% url 'inicio_admin' %}{% else %}{% url 'perfil' %}{% endif %}"
+     class="notification-detail__back text-decoration-none small mb-3 d-inline-flex align-items-center">
+    <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>
+    {% if plantilla_base == 'base-admin.html' %}Volver al panel{% else %}Volver a mi perfil{% endif %}
+  </a>
+
+  <article class="card border-0 rounded-4 shadow-lg overflow-hidden notification-detail__card">
+
+    <header class="p-4 d-flex align-items-center gap-3 notification-detail__header">
+      <div class="rounded-circle d-flex align-items-center justify-content-center notification-detail__icon private-detalle-notificacion__div-3"
+           aria-hidden="true">
+        {% if notificacion.tipo == 'venta' %}
+          <i class="bi bi-bag-check-fill fs-3"></i>
+        {% elif notificacion.tipo == 'reserva' %}
+          <i class="bi bi-calendar-check-fill fs-3"></i>
+        {% elif notificacion.tipo == 'producto' %}
+          <i class="bi bi-box-seam fs-3"></i>
+        {% elif notificacion.tipo == 'servicio' %}
+          <i class="bi bi-scissors fs-3"></i>
+        {% else %}
+          <i class="bi bi-bell-fill fs-3"></i>
+        {% endif %}
+      </div>
+      <div>
+        <span class="badge notification-detail__badge mb-2">{{ notificacion.get_tipo_display }}</span>
+        <h1 class="h4 mb-0">Detalle de notificación</h1>
+      </div>
+    </header>
+
+    <div class="card-body p-4 p-md-5 notification-detail__body">
+
+      <div class="notification-detail__message">
+        <i class="bi bi-chat-left-text notification-detail__message-icon" aria-hidden="true"></i>
+        <p class="fs-5 mb-0">{{ notificacion.mensaje }}</p>
+      </div>
+
+      <p class="text-muted small mt-3 mb-4 notification-detail__date">
+        <i class="bi bi-clock me-1" aria-hidden="true"></i>
+        Recibida el {{ notificacion.fecha|date:"d/m/Y H:i" }}
+      </p>
+
+      {% if objeto_relacionado %}
+        <hr class="notification-detail__divider">
+        <h6 class="text-uppercase text-muted small mb-3 private-detalle-notificacion__h6-4">
+          Registro relacionado
+        </h6>
+
+        {% if notificacion.tipo == 'venta' %}
+          <ul class="list-group list-group-flush notification-detail__list">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Venta</span>
+              <span class="fw-semibold">#{{ objeto_relacionado.codigo_venta }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Cliente</span>
+              <span class="fw-semibold">{{ objeto_relacionado.nombre_cliente }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Total</span>
+              <span class="fw-semibold">{{ objeto_relacionado.total_venta|cop }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Estado</span>
+              <span class="fw-semibold">{{ objeto_relacionado.get_estado_pago_display }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Fecha</span>
+              <span class="fw-semibold">{{ objeto_relacionado.fecha|date:"d/m/Y H:i" }}</span>
+            </li>
+          </ul>
+        {% elif notificacion.tipo == 'reserva' %}
+          <ul class="list-group list-group-flush notification-detail__list">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Reserva</span>
+              <span class="fw-semibold">#{{ objeto_relacionado.pk }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Servicio</span>
+              <span class="fw-semibold">{{ objeto_relacionado.servicio.nombre }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Fecha de la reserva</span>
+              <span class="fw-semibold">{{ objeto_relacionado.fecha_reserva|date:"d/m/Y H:i" }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Estado</span>
+              <span class="fw-semibold">{{ objeto_relacionado.get_estado_display }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Medio de pago</span>
+              <span class="fw-semibold">{{ objeto_relacionado.get_medio_pago_display }}</span>
+            </li>
+          </ul>
+        {% elif notificacion.tipo == 'producto' %}
+          <ul class="list-group list-group-flush notification-detail__list">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Producto</span>
+              <span class="fw-semibold">{{ objeto_relacionado.nombre }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Precio</span>
+              <span class="fw-semibold">{{ objeto_relacionado.precio|cop }}</span>
+            </li>
+          </ul>
+        {% elif notificacion.tipo == 'servicio' %}
+          <ul class="list-group list-group-flush notification-detail__list">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Servicio</span>
+              <span class="fw-semibold">{{ objeto_relacionado.nombre }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Precio</span>
+              <span class="fw-semibold">{{ objeto_relacionado.precio|cop }}</span>
+            </li>
+          </ul>
+        {% elif notificacion.tipo == 'usuario' %}
+          <ul class="list-group list-group-flush notification-detail__list">
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Usuario</span>
+              <span class="fw-semibold">{{ objeto_relacionado.get_full_name }}</span>
+            </li>
+            <li class="list-group-item d-flex justify-content-between px-0">
+              <span class="text-muted">Correo</span>
+              <span class="fw-semibold">{{ objeto_relacionado.email }}</span>
+            </li>
+          </ul>
+        {% endif %}
+      {% else %}
+        <p class="text-muted mb-0 notification-detail__empty">
+          No hay un registro relacionado disponible. La notificación conserva el mensaje de la acción realizada.
+        </p>
+      {% endif %}
+
+      <div class="mt-4 d-flex gap-2 notification-detail__actions">
+        <a href="{% if plantilla_base == 'base-admin.html' %}{% url 'inicio_admin' %}{% else %}{% url 'perfil' %}{% endif %}"
+           class="btn notification-detail__button rounded-pill px-4">
+          <i class="bi bi-arrow-left me-2" aria-hidden="true"></i>
+          {% if plantilla_base == 'base-admin.html' %}Ir al panel{% else %}Ir a mi perfil{% endif %}
+        </a>
+      </div>
+
+    </div>
+  </article>
+</div>
+{% endblock %}

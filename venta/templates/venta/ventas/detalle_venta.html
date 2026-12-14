@@ -1,0 +1,225 @@
+{% extends 'base-admin.html' %} 
+{% block content %}
+<div class="container-fluid py-4 min-vh-100">
+  <div class="row justify-content-center">
+    <div class="col-lg-10">
+      <div class="d-flex justify-content-end align-items-center mb-4">
+        <a
+          href="{% url 'historial_ventas' %}"
+          class="btn color-azul text-white fw-bold"
+        >
+          Volver al Historial
+        </a>
+      </div>
+
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div
+            class="card shadow border-0 h-100 overflow-hidden"
+          >
+            <div class="card-header color-champaña text-dark py-3">
+              <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-person-circle me-2"></i>Datos del Cliente
+              </h5>
+            </div>
+            <div class="card-body bg-white">
+              <div class="mb-3">
+                <label class="text-dark small d-block">Nombre completo</label>
+                <span class="fw-bold text-dark"
+                  >{{ venta.nombre_cliente }}</span
+                >
+              </div>
+              <div class="mb-3">
+                <label class="text-dark small d-block"
+                  >Correo electrónico</label
+                >
+                <span class="text-dark"
+                  >{{ venta.correo|default:"No especificado" }}</span
+                >
+              </div>
+              <div class="mb-3">
+                <label class="text-dark small d-block">Teléfono</label>
+                <span class="text-dark"
+                  >{{ venta.telefono|default:"No especificado" }}</span
+                >
+              </div>
+              <div class="mb-3">
+                <label class="text-dark small d-block"
+                  >Dirección de entrega</label
+                >
+                <span class="text-dark"
+                  >{{ venta.direccion|default:"No especificada" }}</span
+                >
+              </div>
+              <div class="mb-3">
+                <label class="text-dark small d-block">Método de pago</label>
+                <span class="badge bg-secondary text-dark"
+                  >{{ venta.metodo_pago|default:"No especificado" }}</span
+                >
+              </div>
+              <div class="mb-3">
+                <label class="text-dark small d-block">Fecha de venta</label>
+                <span class="text-dark"
+                  >{{ venta.fecha_venta|date:"d/m/Y H:i" }}</span
+                >
+              </div>
+
+              <hr class="border-secondary" />
+
+              <div class="mt-4">
+                <h6 class="fw-bold text-dark mb-3">
+                  <i class="bi bi-truck me-2"></i>Gestión de Entrega
+                </h6>
+
+                <div
+                  id="form-entrega"
+                  class="{% if venta.fecha_entrega %}d-none{% endif %}"
+                >
+                  <label class="text-dark small">Método de entrega</label>
+                  <select
+                    id="metodo_final"
+                    class="form-select form-select-sm mb-2 bg-white text-dark border-secondary"
+                  >
+                    <option value="Pago en Local">Pago en Local</option>
+                    <option value="Contraentrega">Transferencia</option>
+                  </select>
+
+                  <label class="text-dark small">Observaciones</label>
+                  <textarea
+                    id="observaciones_entrega"
+                    class="form-control form-control-sm mb-2 bg-white text-dark border-secondary"
+                    rows="2"
+                  ></textarea>
+
+                  <button
+                    type="button"
+                    onclick="registrarEntrega()"
+                    class="btn color-azul text-white fw-bold btn-sm w-100 mb-3 border-0"
+                  >
+                    MARCAR COMO ENTREGADO
+                  </button>
+                </div>
+
+                <div
+                  id="log-entrega"
+                  class="p-3 border border-secondary rounded bg-secondary bg-opacity-10 {% if not venta.fecha_entrega %}d-none{% endif %}"
+                >
+                  <p class="mb-1 small">
+                    <strong>Estado:</strong>
+                    <span class="text-success">Entregado</span>
+                  </p>
+                  <p class="mb-1 small">
+                    <strong>Vía:</strong>
+                    <span id="historial-metodo" class="text-dark"
+                      >{{ venta.metodo_logistica|default:"" }}</span
+                    >
+                  </p>
+                  <p class="mb-1 small">
+                    <strong>Hora:</strong> <br /><span
+                      id="historial-hora"
+                      class="text-dark fw-bold"
+                      >{{ venta.fecha_entrega|date:"d/m/Y H:i:s" }}</span
+                    >
+                  </p>
+                  <p class="mb-2 small">
+                    <strong>Obs:</strong> <br /><span
+                      id="historial-obs"
+                      class="text-dark small"
+                      >{{ venta.observaciones|default:"Sin observaciones"
+                      }}</span
+                    >
+                  </p>
+
+                  <div class="d-flex gap-2 mt-2">
+                    <button
+                      class="btn btn-outline-secondary btn-sm flex-fill text-dark"
+                      onclick="editarEntrega()"
+                    >
+                      <i class="bi bi-pencil"></i>
+                    </button>
+                    <button
+                      class="btn btn-outline-danger btn-sm flex-fill"
+                      onclick="eliminarEntrega()"
+                    >
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div
+              class="card-footer border-secondary py-3 bg-dark mt-auto rounded-bottom"
+            >
+              <div class="d-flex justify-content-between align-items-center">
+                <span class="fw-bold text-uppercase small text-white">Total Pagado:</span>
+                <h4 class="mb-0 fw-bold text-info">{{ total_calculado|cop }}</h4>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-md-8">
+          <div
+            class="card shadow border-0 h-100 overflow-hidden"
+          >
+            <div class="card-header color-champaña text-dark py-3">
+              <h5 class="mb-0 fw-bold text-dark">
+                <i class="bi bi-box-seam me-2"></i>Productos ventados
+              </h5>
+            </div>
+            <div class="card-body p-0 bg-white">
+              <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                  <thead class="thead-azul">
+                    <tr>
+                      <th class="ps-4">
+                        CÓDIGO
+                      </th>
+                      <th>PRODUCTO</th>
+                      <th>
+                        PRECIO UNIT.
+                      </th>
+                      <th class="text-center">
+                        CANT.
+                      </th>
+                      <th
+                        class="text-end pe-4"
+                      >
+                        SUBTOTAL
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for detalle in detalles %}
+                    <tr>
+                      <td class="ps-4 text-dark small admin-table-code">
+                        #{{ detalle.producto.codigo }}
+                      </td>
+                      <td class="fw-bold text-dark">
+                        {{ detalle.producto.nombre }}
+                      </td>
+                      <td class="text-dark">
+                        {{ detalle.producto.bitacora.precio_venta|cop }}
+                      </td>
+                      <td class="text-center">
+                        <span class="badge bg-secondary text-dark"
+                          >{{ detalle.cantidad }}</span
+                        >
+                      </td>
+                      <td class="text-end pe-4 fw-bold text-dark">
+                        {{ detalle.subtotal|cop }}
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

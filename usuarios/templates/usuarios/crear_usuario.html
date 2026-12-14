@@ -1,0 +1,304 @@
+{% extends 'base-admin.html' %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="card bg-white text-dark border shadow usuarios-crear-usuario__div-1">
+
+        <div class="card-header thead-azul d-flex align-items-center gap-2">
+            <i class="bi bi-person-plus-fill text-white fs-5"></i>
+            <h5 class="mb-0 text-white fw-bold">Crear Usuario</h5>
+        </div>
+
+        <div class="card-body p-4">
+            <form method="post" id="form-crear-usuario" novalidate>
+                {% csrf_token %}
+
+                <h6 class="text-uppercase text-muted fw-bold small mb-2">Información personal</h6>
+                <hr class="mt-0 mb-3">
+
+                <div class="row g-3">
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-dark">Tipo de Documento</label>
+                        {{ form.tipo_documento }}
+                        {% if form.tipo_documento.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.tipo_documento.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-dark">Número de Documento</label>
+                        {{ form.numero_documento }}
+                        {% if form.numero_documento.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.numero_documento.errors.0 }}</div>
+                        {% endif %}
+                        <div class="text-danger small mt-1 js-live-error" id="err-numero_documento"></div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold text-dark">Teléfono</label>
+                        {{ form.telefono }}
+                        {% if form.telefono.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.telefono.errors.0 }}</div>
+                        {% endif %}
+                        <div class="text-danger small mt-1 js-live-error" id="err-telefono"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-dark">Nombre</label>
+                        {{ form.primer_nombre }}
+                        {% if form.primer_nombre.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.primer_nombre.errors.0 }}</div>
+                        {% endif %}
+                        <div class="text-danger small mt-1 js-live-error" id="err-primer_nombre"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-dark">Apellido</label>
+                        {{ form.primer_apellido }}
+                        {% if form.primer_apellido.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.primer_apellido.errors.0 }}</div>
+                        {% endif %}
+                        <div class="text-danger small mt-1 js-live-error" id="err-primer_apellido"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold text-dark">Correo Electrónico</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.email.errors.0 }}</div>
+                        {% endif %}
+                        <div class="text-danger small mt-1 js-live-error" id="err-email"></div>
+                    </div>
+
+                </div>
+
+                <h6 class="text-uppercase text-muted fw-bold small mt-4 mb-2">Acceso y seguridad</h6>
+                <hr class="mt-0 mb-3">
+
+                <div class="row g-3">
+
+                    <div class="col-12">
+                        <label class="form-label fw-semibold text-dark">Rol</label>
+                        {{ form.rol }}
+                        {% if form.rol.errors %}
+                            <div class="text-danger small mt-1">{{ form.rol.errors.0 }}</div>
+                        {% endif %}
+                        <div class="form-text text-muted">
+                            El acceso al panel admin se otorga automáticamente al rol "Administrador".
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-dark">Contraseña</label>
+                        <div class="pwd-wrapper">
+                            {{ form.password1 }}
+                            <button type="button" class="pwd-toggle-btn" id="toggle-password1" aria-label="Mostrar u ocultar contraseña" tabindex="-1">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password1.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.password1.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold text-dark">Confirmar contraseña</label>
+                        <div class="pwd-wrapper">
+                            {{ form.password2 }}
+                            <button type="button" class="pwd-toggle-btn" id="toggle-password2" aria-label="Mostrar u ocultar contraseña" tabindex="-1">
+                                <i class="bi bi-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password2.errors %}
+                            <div class="text-danger small mt-1 js-server-error">{{ form.password2.errors.0 }}</div>
+                        {% endif %}
+                        <div class="text-danger small mt-1 js-live-error" id="err-password2"></div>
+                    </div>
+
+                    <div class="col-12">
+                        <ul class="small mt-1 mb-0 ps-3" id="pwd-rules">
+                            <li id="rule-len" class="text-muted">Mínimo 8 caracteres</li>
+                            <li id="rule-upper" class="text-muted">Al menos una mayúscula</li>
+                            <li id="rule-lower" class="text-muted">Al menos una minúscula</li>
+                            <li id="rule-digit" class="text-muted">Al menos un número</li>
+                            <li id="rule-special" class="text-muted">Al menos un carácter especial (!@#$%...)</li>
+                            <li id="rule-space" class="text-muted">Sin espacios</li>
+                        </ul>
+                    </div>
+
+                </div>
+
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn custom-btn fw-bold px-4">
+                        <i class="bi bi-person-check-fill me-2"></i>Crear Usuario
+                    </button>
+                    <a href="{% url 'lista_usuarios' %}" class="btn btn-outline-secondary fw-bold px-4">
+                        Cancelar
+                    </a>
+                </div>
+
+            </form>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    .pwd-wrapper {
+        position: relative;
+    }
+    .pwd-wrapper input {
+        padding-right: 2.5rem;
+    }
+    .pwd-toggle-btn {
+        position: absolute;
+        right: 10px;
+        top: 50%;
+        transform: translateY(-50%);
+        background: none;
+        border: none;
+        color: #6c757d;
+        padding: 0;
+        line-height: 1;
+        cursor: pointer;
+    }
+    .pwd-toggle-btn:hover {
+        color: #343a40;
+    }
+    #pwd-rules {
+        columns: 2;
+        column-gap: 1.5rem;
+    }
+    @media (max-width: 576px) {
+        #pwd-rules {
+            columns: 1;
+        }
+    }
+</style>
+
+<script>
+(function () {
+    "use strict";
+
+    // ---- Mismas reglas que core/validators.py y usuarios/forms.py ----
+    var RE_NOMBRE = /^[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+(?:\s[A-Za-zÁÉÍÓÚÜáéíóúüÑñ]+)*$/;
+    var RE_SOLO_NUMEROS = /^\d+$/;
+    var RE_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    var RE_ESPECIAL = /[!"#$%&'()*+,\-./:;<=>?@[\]^_`{|}~]/;
+
+    function byId(id) { return document.getElementById(id); }
+
+    function setError(id, mensaje) {
+        var el = byId('err-' + id);
+        if (!el) return;
+        el.textContent = mensaje || '';
+    }
+
+    // Oculta el error del servidor apenas el usuario empieza a corregir el campo
+    function ocultarErrorServidor(input) {
+        var wrapper = input.closest('.col-md-6, .col-12');
+        if (!wrapper) return;
+        var serverErr = wrapper.querySelector('.js-server-error');
+        if (serverErr) serverErr.style.display = 'none';
+    }
+
+    function validarCampo(input, regex, mensaje, idError) {
+        input.addEventListener('input', function () {
+            ocultarErrorServidor(input);
+            var valor = input.value.trim();
+            if (valor === '') {
+                setError(idError, '');
+                return;
+            }
+            setError(idError, regex.test(valor) ? '' : mensaje);
+        });
+    }
+
+    // ---- Campos de texto simples ----
+    var elDocumento = byId('id_numero_documento');
+    if (elDocumento) {
+        validarCampo(elDocumento, RE_SOLO_NUMEROS,
+            'Solo se permiten números, sin espacios ni letras.', 'numero_documento');
+    }
+
+    var elTelefono = byId('id_telefono');
+    if (elTelefono) {
+        validarCampo(elTelefono, RE_SOLO_NUMEROS,
+            'Solo se permiten números, sin espacios ni letras.', 'telefono');
+    }
+
+    var elNombre = byId('id_primer_nombre');
+    if (elNombre) {
+        validarCampo(elNombre, RE_NOMBRE,
+            'Este campo solo puede contener letras, sin números, símbolos ni espacios dobles.', 'primer_nombre');
+    }
+
+    var elApellido = byId('id_primer_apellido');
+    if (elApellido) {
+        validarCampo(elApellido, RE_NOMBRE,
+            'Este campo solo puede contener letras, sin números, símbolos ni espacios dobles.', 'primer_apellido');
+    }
+
+    var elEmail = byId('id_email');
+    if (elEmail) {
+        validarCampo(elEmail, RE_EMAIL,
+            'Ingresa un correo electrónico válido.', 'email');
+    }
+
+    // ---- Contraseña: checklist en vivo ----
+    var elPass1 = byId('id_password1');
+    var elPass2 = byId('id_password2');
+
+    function marcar(id, ok) {
+        var li = byId(id);
+        if (!li) return;
+        li.classList.toggle('text-success', ok);
+        li.classList.toggle('text-danger', !ok);
+        li.classList.toggle('text-muted', false);
+    }
+
+    if (elPass1) {
+        elPass1.addEventListener('input', function () {
+            ocultarErrorServidor(elPass1);
+            var v = elPass1.value;
+            marcar('rule-len', v.length >= 8);
+            marcar('rule-upper', /[A-Z]/.test(v));
+            marcar('rule-lower', /[a-z]/.test(v));
+            marcar('rule-digit', /[0-9]/.test(v));
+            marcar('rule-special', RE_ESPECIAL.test(v));
+            marcar('rule-space', v.length > 0 && v === v.trim() && !/\s/.test(v));
+            if (elPass2 && elPass2.value) {
+                setError('password2', elPass2.value === v ? '' : 'Las contraseñas no coinciden.');
+            }
+        });
+    }
+
+    if (elPass2) {
+        elPass2.addEventListener('input', function () {
+            ocultarErrorServidor(elPass2);
+            if (!elPass1) return;
+            setError('password2', elPass2.value === elPass1.value ? '' : 'Las contraseñas no coinciden.');
+        });
+    }
+
+    // ---- Ojitos: mostrar/ocultar contraseña ----
+    function setupToggle(inputId, btnId) {
+        var input = byId(inputId);
+        var btn = byId(btnId);
+        if (!input || !btn) return;
+        btn.addEventListener('click', function () {
+            var mostrar = input.type === 'password';
+            input.type = mostrar ? 'text' : 'password';
+            var icono = btn.querySelector('i');
+            icono.classList.toggle('bi-eye', !mostrar);
+            icono.classList.toggle('bi-eye-slash', mostrar);
+        });
+    }
+
+    setupToggle('id_password1', 'toggle-password1');
+    setupToggle('id_password2', 'toggle-password2');
+
+})();
+</script>
+{% endblock %}

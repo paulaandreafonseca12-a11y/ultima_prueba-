@@ -1,0 +1,234 @@
+{% extends 'base-admin.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4 mb-5 text-white admin-users-page">
+
+    <div class="d-flex justify-content-end align-items-center mb-4">
+        <a href="{% url 'crear_usuario' %}" class="btn btn-warning text-dark fw-bold rounded-pill px-4 py-2 shadow-sm btn-crear-admin">
+            <i class="bi bi-person-plus-fill me-1"></i> Agregar Usuario
+        </a>
+    </div>  
+
+    <!-- Tarjetas de resumen -->
+    <div class="row g-3 mb-4">
+        <!-- TOTAL USUARIOS -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm card-hover-effect admin-users-metric-card admin-users-metric-card--total">
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center admin-users-metric-icon" style="width:48px;height:48px;">
+                            <i class="bi bi-people-fill fs-5"></i>
+                        </div>
+                        <span class="small text-uppercase fw-bold mb-0 admin-users-metric-label">Total Usuarios</span>
+                    </div>
+                    <h2 class="fw-bold mb-0 admin-users-metric-value">{{ total_usuarios }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLIENTES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm card-hover-effect admin-users-metric-card admin-users-metric-card--clients">
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center admin-users-metric-icon" style="width:48px;height:48px;">
+                            <i class="bi bi-person-fill fs-5"></i>
+                        </div>
+                        <span class="small text-uppercase fw-bold mb-0 admin-users-metric-label">Clientes</span>
+                    </div>
+                    <h2 class="fw-bold mb-0 admin-users-metric-value">{{ total_clientes }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- BARBEROS -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm card-hover-effect admin-users-metric-card admin-users-metric-card--barbers">
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center admin-users-metric-icon" style="width:48px;height:48px;">
+                            <i class="bi bi-scissors fs-5"></i>
+                        </div>
+                        <span class="small text-uppercase fw-bold mb-0 admin-users-metric-label">Barberos</span>
+                    </div>
+                    <h2 class="fw-bold mb-0 admin-users-metric-value">{{ total_barberos }}</h2>
+                </div>
+            </div>
+        </div>
+
+        <!-- ADMINISTRADORES -->
+        <div class="col-md-3">
+            <div class="card h-100 shadow-sm card-hover-effect admin-users-metric-card admin-users-metric-card--admins">
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center admin-users-metric-icon" style="width:48px;height:48px;">
+                            <i class="bi bi-shield-fill fs-5"></i>
+                        </div>
+                        <span class="small text-uppercase fw-bold mb-0 admin-users-metric-label">Administradores</span>
+                    </div>
+                    <h2 class="fw-bold mb-0 admin-users-metric-value">{{ total_admins }}</h2>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card shadow-lg mb-4 usuarios-lista-usuarios__div-13 admin-users-table-card">
+        <div class="card-header bg-gradient-header border-bottom border-secondary border-opacity-25 p-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
+            <h5 class="fw-bold mb-0 text-white d-flex align-items-center gap-2">
+                <i class="bi bi-people-fill text-warning"></i>
+                Usuarios registrados
+            </h5>
+            <div class="d-flex flex-wrap gap-2 admin-users-filters" role="group" aria-label="Filtrar usuarios por rol">
+                <button type="button" class="btn btn-sm btn-outline-warning fw-semibold rounded-3 px-3 py-1 active filtro-rol" data-rol="" aria-pressed="true">
+                    Todos
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-1 filtro-rol" data-rol="cliente" aria-pressed="false">
+                    Clientes
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-1 filtro-rol" data-rol="barbero" aria-pressed="false">
+                    Barberos
+                </button>
+                <button type="button" class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-1 filtro-rol" data-rol="admin" aria-pressed="false">
+                    Administradores
+                </button>
+            </div>
+        </div>
+        <div class="card-body p-3">
+            <div class="table-responsive">
+                <table id="tablaUsuarios" class="table table-hover align-middle mb-0 w-100">
+                    <thead>
+                        <tr class="usuarios-lista-usuarios__tr-14">
+                            <th class="ps-4 text-uppercase small">Nombre</th>
+                            <th class="text-uppercase small">Correo</th>
+                            <th class="text-uppercase small">Teléfono</th>
+                            <th class="text-uppercase small">Rol</th>
+                            <th class="text-uppercase small">Acceso Admin</th>
+                            <th class="text-uppercase small">Fecha Registro</th>
+                            <th class="text-center text-uppercase small">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for usuario in usuarios %}
+                        <tr class="align-middle usuarios-lista-usuarios__tr-15" data-rol="{{ usuario.rol }}">
+                            <td class="ps-4">
+                                <div class="d-flex align-items-center gap-2">
+                                    <div class="usuarios-lista-usuarios__div-16 rounded-circle d-flex align-items-center justify-content-center fw-bold text-white
+                                        {% if usuario.rol == 'barbero' %}bg-info
+                                        {% elif usuario.rol == 'admin' %}bg-danger
+                                        {% else %}bg-warning text-dark{% endif %}">
+                                        {{ usuario.get_full_name|first|upper }}
+                                    </div>
+                                    {{ usuario.get_full_name }}
+                                </div>
+                            </td>
+                            <td>{{ usuario.email }}</td>
+                            <td>{{ usuario.telefono|default:"—" }}</td>
+                            <td>
+                                <span class="badge
+                                    {% if usuario.rol == 'barbero' %}bg-info text-dark
+                                    {% elif usuario.rol == 'admin' %}bg-danger
+                                    {% else %}bg-warning text-dark{% endif %}"
+                                    data-rol="{{ usuario.rol }}">
+                                    {{ usuario.get_rol_display }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if usuario.is_staff %}
+                                    <span class="badge bg-success">
+                                        <i class="bi bi-check-circle-fill me-1"></i>Sí
+                                    </span>
+                                {% else %}
+                                    <span class="badge bg-secondary">No</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ usuario.fecha_creacion|date:"d/m/Y" }}</td>
+                            <td class="text-center">
+                                <a href="{% url 'editar_usuario' usuario.pk %}"
+                                   class="btn btn-sm btn-outline-info"
+                                   title="Editar usuario">
+                                    <i class="bi bi-pencil-fill"></i>
+                                </a>
+
+                                {% if usuario != request.user %}
+                                <a href="{% url 'eliminar_usuario' usuario.pk %}"
+                                   class="btn btn-sm btn-outline-danger ms-1"
+                                   title="Eliminar usuario">
+                                    <i class="bi bi-trash-fill"></i>
+                                </a>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5 usuarios-lista-usuarios__td-17">
+                                <i class="bi bi-people fs-1 d-block mb-3"></i>
+                                No hay usuarios registrados.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="{% static 'css/datatables.css' %}">
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="{% static 'js/datatables.js' %}"></script>
+<script src="{% static 'js/tconf/tconf-tablaUsuarios.js' %}"></script>
+<script>
+    $(function () {
+        let rolFiltroActual = '';
+
+        function marcarBotonRolActivo($botonSeleccionado) {
+            $('.admin-users-filters .filtro-rol')
+                .removeClass('active btn-outline-warning text-warning')
+                .addClass('btn-outline-secondary text-white-50')
+                .attr('aria-pressed', 'false');
+
+            $botonSeleccionado
+                .removeClass('btn-outline-secondary text-white-50')
+                .addClass('active btn-outline-warning')
+                .attr('aria-pressed', 'true');
+        }
+
+        const $tablaEl = $('#tablaUsuarios');
+        if (window.jQuery && $.fn.dataTable && $.fn.dataTable.isDataTable($tablaEl)) {
+            const tabla = $tablaEl.DataTable();
+
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'tablaUsuarios') {
+                    return true;
+                }
+                if (!rolFiltroActual) {
+                    return true;
+                }
+
+                const rowNode = tabla.row(dataIndex).node();
+                const rolFila = $(rowNode).attr('data-rol');
+                return rolFila === rolFiltroActual;
+            });
+
+            $('.admin-users-filters .filtro-rol').on('click', function () {
+                marcarBotonRolActivo($(this));
+                rolFiltroActual = $(this).data('rol') || '';
+                tabla.draw();
+            });
+        } else {
+            $('.admin-users-filters .filtro-rol').on('click', function () {
+                marcarBotonRolActivo($(this));
+                const rol = $(this).data('rol') || '';
+                $('#tablaUsuarios tbody tr[data-rol]').each(function () {
+                    const rolFila = $(this).attr('data-rol');
+                    $(this).toggle(!rol || rolFila === rol);
+                });
+            });
+        }
+    });
+</script>
+{% endblock scripts %}

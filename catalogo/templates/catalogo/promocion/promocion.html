@@ -1,0 +1,258 @@
+{% extends "base-clientes.html" %}
+{% load static %}
+
+{% block content %}
+
+<!-- ==========================================================
+     MENSAJES Y NOTIFICACIONES
+========================================================== -->
+{% if messages %}
+    <div class="container mt-3">
+        {% for message in messages %}
+            <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show shadow-sm" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+            </div>
+        {% endfor %}
+    </div>
+{% endif %}
+
+
+<!-- ==========================================================
+     CONTENEDOR PRINCIPAL
+========================================================== -->
+<div class="container py-5">
+
+    <!-- TARJETA CONTENEDORA PRINCIPAL GLASSMORPHISM -->
+    <div class="card border border-white border-opacity-10 rounded-4 shadow-lg p-3 p-md-4 text-light bg-dark bg-opacity-75">
+
+        <!-- ENCABEZADO PRINCIPAL -->
+        <div class="text-center mb-4">
+            <h1 class="display-4 fw-bold text-uppercase text-warning mb-2 font-heading">
+                <i></i>Nuestras Promociones
+            </h1>
+            <p class="fs-5 text-light opacity-75 mb-3">
+                Descubre nuestras ofertas especiales y ahorra en tus servicios y productos preferidos.
+            </p>
+            <hr class="w-25 mx-auto text-warning opacity-50 my-2" style="border-width: 2px;">
+        </div>
+
+        <!-- BUSCADOR MÁS PEQUEÑO Y COMPACTO -->
+        <div class="row mb-4 justify-content-center">
+            <div class="col-12 col-md-6 col-lg-4">
+                <div class="search-box-wrapper position-relative p-1 rounded-pill">
+                    <div class="input-group search-input-group bg-black bg-opacity-80 rounded-pill border border-warning border-opacity-25 shadow-sm overflow-hidden">
+                        
+                        <!-- Icono de Búsqueda -->
+                        <span class="input-group-text bg-transparent border-0 text-warning fs-6 ps-3 pe-2">
+                            <i class="bi bi-search search-icon"></i>
+                        </span>
+                        
+                        <!-- Campo de Texto -->
+                        <input type="text" id="buscador-unico" class="form-control bg-transparent text-light border-0 shadow-none small py-1" placeholder="Buscar..." autocomplete="off">
+                        
+                        <!-- Botón para Limpiar Texto -->
+                        <button class="btn btn-transparent text-white-50 border-0 pe-2 d-none" type="button" id="btn-limpiar" title="Limpiar búsqueda">
+                            <i class="bi bi-x-circle-fill hover-gold"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mensaje cuando la búsqueda no produce resultados -->
+        <div id="no-results" class="col-12 text-center py-4 d-none">
+            <i class="bi bi-search-heart display-4 text-warning mb-2 d-block"></i>
+            <h5 class="text-warning fw-bold">No se encontraron coincidencias</h5>
+            <p class="text-light opacity-75 small">Prueba escribiendo otra palabra o un precio diferente.</p>
+        </div>
+
+        <!-- LISTADO DE PROMOCIONES EN REJILLA -->
+        <div class="row g-4 justify-content-center align-items-stretch">
+
+            {% for promocion in promociones %}
+
+                <!-- SE AGREGÓ LA CLASE 'buscar-item' AQUÍ -->
+                <div class="col-12 col-sm-6 col-md-4 col-lg-3 d-flex align-items-stretch buscar-item">
+
+                    <!-- Tarjeta de Promoción -->
+                    <div class="card bg-black bg-opacity-75 text-white border border-secondary border-opacity-25 rounded-4 shadow-lg overflow-hidden w-100 d-flex flex-column justify-content-between hover-scale">
+
+                        <!-- Imagen en Proporción 1:1 -->
+                        <div class="ratio ratio-1x1 overflow-hidden position-relative bg-dark">
+                            <img src="{% if promocion.imagen %}{{ promocion.imagen.url }}{% else %}{% static 'img/Fondo.png' %}{% endif %}"
+                                 loading="lazy"
+                                 class="w-100 h-100 object-fit-cover"
+                                 alt="{{ promocion.nombre }}"
+                                 onerror="this.onerror=null; this.src='{% static 'img/Fondo.png' %}';">
+
+                            <!-- Sombras integradas -->
+                            <div class="position-absolute bottom-0 start-0 w-100 h-50 bg-gradient"></div>
+                        </div>
+
+                        <!-- Cuerpo de la Tarjeta -->
+                        <div class="card-body d-flex flex-column text-center p-3">
+
+                            <!-- Categoría / Tipo de Promoción -->
+                            <div class="text-uppercase fw-bold fs-8 text-warning opacity-75 mb-1 text-truncate">
+                                {% if promocion.codigo_servicio %}
+                                    <i class="bi bi-scissors me-1"></i>Servicio
+                                {% elif promocion.codigo_producto %}
+                                    <i class="bi bi-bag-check me-1"></i>Producto
+                                {% else %}
+                                    <i class="bi bi-tag me-1"></i>Especial
+                                {% endif %}
+                            </div>
+
+                            <!-- Título de la Promoción -->
+                            <div class="mb-2 d-flex align-items-center justify-content-center" style="min-height: 44px;">
+                                <h5 class="fw-bold text-warning text-uppercase font-heading mb-0 fs-6 text-truncate-2">
+                                    {{ promocion.nombre }}
+                                </h5>
+                            </div>
+
+                            <!-- Descripción -->
+                            <p class="text-light opacity-75 small mb-3 flex-grow-1 text-truncate-2" style="font-size: 0.85rem;">
+                                {{ promocion.descripcion }}
+                            </p>
+
+                            <!-- Fechas de Vigencia -->
+                            <div class="mb-3 pt-2 border-top border-secondary border-opacity-25">
+                                <small class="text-white-50 d-block fs-8">
+                                    <i class="bi bi-calendar-event me-1 text-warning"></i>
+                                    Del {{ promocion.fecha_inicio|date:"d/m/Y" }} al {{ promocion.fecha_fin|date:"d/m/Y" }}
+                                </small>
+                            </div>
+
+                            <!-- Parte Inferior: Duración / Detalle y Botón Acción -->
+                            <div class="mt-auto pt-3 border-top border-secondary border-opacity-25 d-flex flex-column gap-2">
+
+                                <div class="text-white-50 fs-8 fw-semibold text-truncate">
+                                    {% if promocion.codigo_servicio %}
+                                        <i class="bi bi-clock me-1 text-warning"></i>{{ promocion.codigo_servicio }} min
+                                    {% elif promocion.codigo_producto %}
+                                        <i class="bi bi-box-seam me-1 text-warning"></i>{{ promocion.codigo_producto.nombre|truncatechars:18 }}
+                                    {% else %}
+                                        <i class="bi bi-star me-1 text-warning"></i>Promoción limitada
+                                    {% endif %}
+                                </div>
+
+                                {% if promocion.codigo_servicio or promocion.codigo %}
+                                    <a href="{% url 'crear_reserva_promocion' promocion.codigo %}"
+                                       class="btn btn-warning btn-sm fw-bold rounded-pill w-100 shadow text-dark border-0 d-flex align-items-center justify-content-center gap-1 mt-1"
+                                       onclick="return gestionarSeleccion(event)">
+                                        <i class="bi bi-calendar-check me-1"></i>
+                                        <span>RESERVAR</span>
+                                    </a>
+                                {% elif promocion.codigo_producto %}
+                                    <a href="{% url 'productos_galeria' %}"
+                                       class="btn btn-warning btn-sm fw-bold rounded-pill w-100 shadow text-dark border-0 d-flex align-items-center justify-content-center gap-1 mt-1">
+                                        <i class="bi bi-bag-check me-1"></i>
+                                        <span>VER PRODUCTO</span>
+                                    </a>
+                                {% else %}
+                                    <button type="button"
+                                            class="btn btn-secondary btn-sm fw-bold rounded-pill w-100 shadow text-white-50 border-0 d-flex align-items-center justify-content-center gap-1 mt-1"
+                                            disabled>
+                                        <i class="bi bi-exclamation-circle me-1"></i>
+                                        <span>NO DISPONIBLE</span>
+                                    </button>
+                                {% endif %}
+
+                            </div>
+
+                        </div>
+
+                    </div>
+                </div>
+
+            {% empty %}
+
+                <!-- Estado sin promociones -->
+                <div class="col-12 col-md-8 col-lg-6 my-4">
+                    <div class="card bg-black bg-opacity-75 border border-secondary border-opacity-25 rounded-4 text-center p-5 text-light shadow-lg">
+                        <div class="card-body">
+                            <i class="bi bi-inboxes display-3 text-warning mb-3 d-block"></i>
+                            <h4 class="fw-bold mb-2 text-warning">¡Próximamente nuevas promociones!</h4>
+                            <p class="small mb-4 text-light opacity-75">
+                                En este momento no tenemos promociones activas en nuestro catálogo. ¡Vuelve pronto!
+                            </p>
+                            <a href="/" class="btn btn-outline-warning px-4 py-2 rounded-pill fw-bold">
+                                <i class="bi bi-house-door me-2"></i>Ir al inicio
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+</div>
+
+<!-- ==========================================================
+     SCRIPTS
+========================================================== -->
+<script>
+// Validación de inicio de sesión
+function gestionarSeleccion(event) {
+    var estaAutenticado = {{ user.is_authenticated|yesno:"true,false" }};
+
+    if (!estaAutenticado) {
+        event.preventDefault();
+        alert("🎁 ¡Atención! Debes iniciar sesión para acceder a nuestras promociones.");
+        window.location.href = "{% url 'login' %}?next=" + encodeURIComponent(window.location.pathname);
+        return false;
+    }
+    return true;
+}
+
+// Lógica de filtrado en tiempo real para el buscador
+document.addEventListener('DOMContentLoaded', () => {
+    const inputBuscador = document.getElementById('buscador-unico');
+    const btnLimpiar = document.getElementById('btn-limpiar');
+    const noResultsMsg = document.getElementById('no-results');
+
+    function filtrarElementos() {
+        const textoBusqueda = inputBuscador.value.trim().toLowerCase();
+        const elementos = document.querySelectorAll('.buscar-item');
+        let coincidencias = 0;
+
+        // Mostrar u ocultar el botón 'X'
+        if (textoBusqueda.length > 0) {
+            btnLimpiar.classList.remove('d-none');
+        } else {
+            btnLimpiar.classList.add('d-none');
+        }
+
+        // Evaluar cada tarjeta de promoción
+        elementos.forEach(item => {
+            const contenido = item.textContent.toLowerCase();
+            if (contenido.includes(textoBusqueda)) {
+                item.classList.remove('d-none');
+                coincidencias++;
+            } else {
+                item.classList.add('d-none');
+            }
+        });
+
+        // Mostrar mensaje si no hay resultados
+        if (coincidencias === 0 && elementos.length > 0) {
+            noResultsMsg.classList.remove('d-none');
+        } else {
+            noResultsMsg.classList.add('d-none');
+        }
+    }
+
+    inputBuscador.addEventListener('input', filtrarElementos);
+
+    btnLimpiar.addEventListener('click', () => {
+        inputBuscador.value = '';
+        filtrarElementos();
+        inputBuscador.focus();
+    });
+});
+</script>
+
+{% endblock %}

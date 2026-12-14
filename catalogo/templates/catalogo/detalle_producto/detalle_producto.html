@@ -1,0 +1,427 @@
+{% extends 'base-admin.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="container-fluid px-4 py-4 text-white">
+
+    <!-- RESUMEN -->
+    <div class="row g-3 mb-4">
+
+        <!-- TOTAL PRODUCTOS -->
+        <div class="col-md-4">
+
+            <div class="card h-100 shadow-sm border border-dark border-opacity-10 card-hover-effect">
+
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+
+                    <div class="d-flex align-items-center gap-2">
+
+                        <div class="rounded-circle d-flex align-items-center justify-content-center bg-primary bg-opacity-10 border border-primary border-opacity-25"
+                             style="width:48px;height:48px;">
+
+                            <i class="bi bi-boxes text-primary fs-5"></i>
+
+                        </div>
+
+                        <span class="text-dark opacity-75 small text-uppercase fw-bold">
+                            Productos
+                        </span>
+
+                    </div>
+
+                    <h2 class="fw-bold mb-0 text-primary">
+                        {{ total_existencias|default:"0" }}
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- STOCK TOTAL -->
+        <div class="col-md-4">
+
+            <div class="card h-100 shadow-sm border border-dark border-opacity-10 card-hover-effect">
+
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+
+                    <div class="d-flex align-items-center gap-2">
+
+                        <div class="rounded-circle d-flex align-items-center justify-content-center bg-success bg-opacity-10 border border-success border-opacity-25"
+                             style="width:48px;height:48px;">
+
+                            <i class="bi bi-box-seam text-success fs-5"></i>
+
+                        </div>
+
+                        <span class="text-dark opacity-75 small text-uppercase fw-bold">
+                            Stock Total
+                        </span>
+
+                    </div>
+
+                    <h2 class="fw-bold mb-0 text-success">
+                        {{ stock_total|default:"0" }}
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- STOCK BAJO -->
+        <div class="col-md-4">
+
+            <div class="card h-100 shadow-sm border border-dark border-opacity-10 card-hover-effect">
+
+                <div class="card-body py-3 px-4 d-flex align-items-center justify-content-between">
+
+                    <div class="d-flex align-items-center gap-2">
+
+                        <div class="rounded-circle d-flex align-items-center justify-content-center bg-warning bg-opacity-10 border border-warning border-opacity-25"
+                             style="width:48px;height:48px;">
+
+                            <i class="bi bi-exclamation-triangle text-warning fs-5"></i>
+
+                        </div>
+
+                        <span class="text-dark opacity-75 small text-uppercase fw-bold">
+                            Stock Bajo
+                        </span>
+
+                    </div>
+
+                    <h2 class="fw-bold mb-0 text-warning">
+                        {{ stock_bajo|default:"0" }}
+                    </h2>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+
+    <!-- TABLA -->
+    <div class="card shadow border-0">
+
+        <div class="card-body">
+
+            <!-- Barra superior con botones de filtro Bootstrap -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h6 class="mb-0 fw-bold">
+                    <i class="bi bi-box-seam me-1 text-warning"></i> Control de Existencias
+                </h6>
+
+                <div id="filtrosExistencias" class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Filtrar existencias">
+                    <button type="button"
+                            class="btn btn-sm btn-outline-info fw-semibold rounded-3 px-3 py-1 active"
+                            data-filtro="todos">
+                        Todos
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-1"
+                            data-filtro="stock-bajo">
+                        Stock Bajo
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-1"
+                            data-filtro="activo">
+                        Activos
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-1"
+                            data-filtro="inactivo">
+                        Inactivos
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+
+                <table id="tablaexistencias"
+                       class="table table-hover align-middle">
+
+                    <thead class="thead-azul">
+
+                        <tr>
+
+                            <th>
+                                Código
+                            </th>
+
+                            <th>
+                                Producto
+                            </th>
+
+                            <th>
+                                Categoría
+                            </th>
+
+                            <th>
+                                Cantidad
+                            </th>
+
+                            <th>
+                                Stock Mínimo
+                            </th>
+
+                            <th>
+                                Stock Máximo
+                            </th>
+
+                            <th class="text-center">
+                                Estado
+                            </th>
+
+                        </tr>
+
+                    </thead>
+
+
+                    <tbody>
+
+                    {% for existencias in existencias %}
+
+                    <tr data-estado="{% if existencias.codigo_producto.estado %}activo{% else %}inactivo{% endif %}"
+                        data-stock-bajo="{% if existencias.cantidad_actual <= existencias.stock_min %}1{% else %}0{% endif %}">
+
+                        <!-- CÓDIGO -->
+                        <td class="fw-bold admin-table-code">
+                            #{{ existencias.codigo_producto.codigo_producto }}
+                        </td>
+
+
+                        <!-- PRODUCTO -->
+                        <td>
+
+                            <div class="d-flex align-items-center">
+
+                                {% if existencias.codigo_producto.imagen %}
+
+                                    <img src="{{ existencias.codigo_producto.imagen.url }}"
+                                         class="rounded me-3"
+                                         style="width:55px;height:55px;object-fit:cover;">
+
+                                {% else %}
+
+                                    <div class="bg-secondary bg-opacity-25 rounded
+                                                d-flex align-items-center
+                                                justify-content-center me-3"
+                                         style="width:55px;height:55px;">
+
+                                        <i class="bi bi-image fs-4 text-secondary"></i>
+
+                                    </div>
+
+                                {% endif %}
+
+
+                                <div>
+
+                                    <h6 class="mb-0 fw-bold">
+                                        {{ existencias.codigo_producto.nombre }}
+                                    </h6>
+
+                                    <small class="text-muted">
+                                        {{ existencias.codigo_producto.codigo_categoria.nombre|default:"Sin categoría" }}
+                                    </small>
+
+                                </div>
+
+                            </div>
+
+                        </td>
+
+
+                        <!-- CATEGORÍA -->
+                        <td>
+                            {{ existencias.codigo_producto.codigo_categoria.nombre|default:"Sin categoría" }}
+                        </td>
+
+
+                        <!-- CANTIDAD -->
+                        <td>
+                            <form method="post"
+                                  action="{% url 'editar_existencias' existencias.pk %}"
+                                  class="input-group input-group-sm">
+                                {% csrf_token %}
+                                <input
+                                    type="number"
+                                    name="cantidad_actual"
+                                    class="form-control"
+                                    value="{{ existencias.cantidad_actual }}"
+                                    min="0"
+                                    step="1"
+                                    required
+                                    aria-label="Cantidad de {{ existencias.codigo_producto.nombre }}"
+                                >
+                                <button
+                                    type="submit"
+                                    class="btn btn-outline-primary"
+                                    aria-label="Guardar cantidad de {{ existencias.codigo_producto.nombre }}"
+                                    title="Guardar cantidad"
+                                >
+                                    <i class="bi bi-check-lg"></i>
+                                </button>
+                            </form>
+                        </td>
+
+
+                        <!-- STOCK MÍNIMO -->
+                        <td class="fw-semibold text-muted">
+
+                            {{ existencias.stock_min }}
+
+                        </td>
+
+
+                        <!-- STOCK MÁXIMO -->
+                        <td class="fw-semibold">
+
+                            {{ existencias.stock_max }}
+
+                        </td>
+
+
+                        <!-- ESTADO -->
+                        <td class="text-center">
+
+                            {% if existencias.codigo_producto.estado %}
+
+                                <span class="badge bg-success">
+
+                                    <i class="bi bi-check-circle"></i>
+                                    Activo
+
+                                </span>
+
+                            {% else %}
+
+                                <span class="badge bg-danger">
+
+                                    <i class="bi bi-x-circle"></i>
+                                    Inactivo
+
+                                </span>
+
+                            {% endif %}
+
+                        </td>
+
+
+                    </tr>
+
+
+                    {% empty %}
+
+                    <tr>
+
+                        <td colspan="7"
+                            class="text-center py-5 text-muted">
+
+                            <i class="bi bi-box-seam fs-1"></i>
+
+                            <br>
+
+                            No hay registros de existencias.
+
+                        </td>
+
+                    </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<link rel="stylesheet"
+      href="{% static 'css/datatables.css' %}">
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+
+<script src="{% static 'js/datatables.js' %}"></script>
+
+<script src="{% static 'js/tconf/tconf-tablaInventario.js' %}"></script>
+<script>
+    $(function () {
+        let filtroExistenciaActual = 'todos';
+
+        function marcarBotonActivo($botonSeleccionado) {
+            $('#filtrosExistencias button')
+                .removeClass('active btn-outline-info text-info')
+                .addClass('btn-outline-secondary text-white-50');
+
+            $botonSeleccionado
+                .removeClass('btn-outline-secondary text-white-50')
+                .addClass('active btn-outline-info');
+        }
+
+        const $tablaEl = $('#tablaexistencias');
+        if (window.jQuery && $.fn.dataTable && $.fn.dataTable.isDataTable($tablaEl)) {
+            const tabla = $tablaEl.DataTable();
+
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'tablaexistencias') {
+                    return true;
+                }
+                if (filtroExistenciaActual === 'todos') {
+                    return true;
+                }
+
+                const rowNode = tabla.row(dataIndex).node();
+                const $row = $(rowNode);
+
+                if (filtroExistenciaActual === 'stock-bajo') {
+                    return $row.attr('data-stock-bajo') === '1';
+                }
+
+                return $row.attr('data-estado') === filtroExistenciaActual;
+            });
+
+            $('#filtrosExistencias button').on('click', function () {
+                marcarBotonActivo($(this));
+                filtroExistenciaActual = $(this).data('filtro');
+                tabla.draw();
+            });
+        } else {
+            $('#filtrosExistencias button').on('click', function () {
+                marcarBotonActivo($(this));
+                const filtro = $(this).data('filtro');
+                $('#tablaexistencias tbody tr[data-estado]').each(function () {
+                    const $row = $(this);
+                    if (filtro === 'todos') {
+                        $row.show();
+                    } else if (filtro === 'stock-bajo') {
+                        $row.toggle($row.attr('data-stock-bajo') === '1');
+                    } else {
+                        $row.toggle($row.attr('data-estado') === filtro);
+                    }
+                });
+            });
+        }
+    });
+</script>
+
+{% endblock scripts %}

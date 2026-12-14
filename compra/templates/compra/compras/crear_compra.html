@@ -1,0 +1,619 @@
+{% extends 'base-admin.html' %}
+{% load static %}
+
+{% block content %}
+
+<div class="container py-4">
+
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+
+            <div class="card border border-secondary border-opacity-25 rounded-4 shadow-lg overflow-hidden">
+
+                <div class="card-header border-bottom border-secondary border-opacity-25 p-4 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
+                        <i class="bi bi-bag-plus text-warning fs-5"></i>
+                        Registrar Compra
+                    </h5>
+
+                    <a href="{% url 'lista_adquisiciones' %}"
+                       class="btn btn-sm btn-outline-light fw-bold rounded-pill px-3 py-2 d-flex align-items-center gap-1">
+                        <i class="bi bi-arrow-left"></i>
+                        Volver
+                    </a>
+                </div>
+
+                <div class="card-body p-4 p-md-5">
+
+            <form method="POST">
+
+                {% csrf_token %}
+
+                <div class="row g-4">
+
+
+                    <!-- =================================================
+                         PROVEEDOR
+                    ================================================== -->
+
+                    <div class="col-md-6">
+
+                        <label for="proveedor_id"
+                               class="form-label fw-bold">
+
+                            Proveedor
+
+                        </label>
+
+                        <select name="proveedor_id"
+                                id="proveedor_id"
+                                class="form-select"
+                                required>
+
+                            <option value="">
+                                Seleccione un proveedor
+                            </option>
+
+                            {% for proveedor in proveedores %}
+
+                                <option value="{{ proveedor.pk }}">
+
+                                    {{ proveedor.nombre }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         PRODUCTO
+                    ================================================== -->
+
+                    <div class="col-md-6">
+
+                        <label for="producto_id"
+                               class="form-label fw-bold">
+
+                            Producto
+
+                        </label>
+
+                        <select name="producto_id"
+                                id="producto_id"
+                                class="form-select"
+                                required>
+
+                            <option value="">
+                                Seleccione un producto
+                            </option>
+
+                            {% for producto in productos %}
+
+                                <option value="{{ producto.codigo_producto }}"
+                                        data-precio="{{ producto.precio }}">
+
+                                    {{ producto.nombre }}
+
+                                </option>
+
+                            {% endfor %}
+
+                        </select>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         CANTIDAD ADQUIRIDA
+                    ================================================== -->
+
+                    <div class="col-md-4">
+
+                        <label for="cantidad"
+                               class="form-label fw-bold">
+
+                            Cantidad adquirida
+
+                        </label>
+
+                        <input type="number"
+                               name="cantidad"
+                               id="cantidad"
+                               class="form-control"
+                               min="1"
+                               value="1"
+                               required>
+
+                        <div class="form-text">
+                            Cantidad de unidades compradas al proveedor.
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         CANTIDAD DE VENTA
+                    ================================================== -->
+
+                    <div class="col-md-4">
+
+                        <label for="cantidad_venta"
+                               class="form-label fw-bold">
+
+                            Cantidad de venta
+
+                        </label>
+
+                        <input type="number"
+                               name="cantidad_venta"
+                               id="cantidad_venta"
+                               class="form-control"
+                               min="0"
+                               value="0">
+
+                        <div class="form-text">
+                            Unidades destinadas para la venta.
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         PRECIO DE COMPRA
+                    ================================================== -->
+
+                    <div class="col-md-4">
+
+                        <label for="precio_compra"
+                               class="form-label fw-bold">
+
+                            Precio de compra
+
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                $
+                            </span>
+
+                            <input type="number"
+                                   name="precio_compra"
+                                   id="precio_compra"
+                                   class="form-control"
+                                   min="0"
+                                   step="0.01"
+                                   placeholder="0.00"
+                                   required>
+
+                        </div>
+
+                        <div class="form-text">
+                            Costo pagado por unidad; queda registrado en esta compra.
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         PRECIO DE VENTA
+                    ================================================== -->
+
+                    <div class="col-md-6">
+
+                        <label for="precio_venta"
+                               class="form-label fw-bold">
+
+                            Nuevo precio de venta
+
+                        </label>
+
+                        <div class="input-group">
+
+                            <span class="input-group-text">
+                                $
+                            </span>
+
+                            <input type="number"
+                                   name="precio_venta"
+                                   id="precio_venta"
+                                   class="form-control"
+                                   min="0"
+                                   step="0.01"
+                                   placeholder="Precio actual del catálogo (opcional)">
+
+                        </div>
+
+                        <div class="form-text">
+                            Si lo dejas vacío, se conserva el precio actual del producto. Si ingresas uno nuevo, se actualizará el catálogo.
+                        </div>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         FECHA
+                    ================================================== -->
+
+                    <div class="col-md-6">
+
+                        <label for="fecha"
+                               class="form-label fw-bold">
+
+                            Fecha
+
+                        </label>
+
+                        <input type="date"
+                               name="fecha"
+                               id="fecha"
+                               class="form-control"
+                               required>
+
+                    </div>
+
+
+                    <!-- =================================================
+                         RESUMEN DE VALORES
+                    ================================================== -->
+
+                    <div class="col-12">
+
+                        <div class="resumen-compra-card rounded-4 p-4">
+
+                            <h5 class="fw-bold mb-3 d-flex align-items-center gap-2">
+
+                                <i class="bi bi-calculator text-info fs-5"></i>
+
+                                Resumen de la Compra
+
+                            </h5>
+
+
+                            <div class="row g-3">
+
+
+                                <!-- TOTAL COMPRA -->
+
+                                <div class="col-md-6">
+
+                                    <div class="d-flex justify-content-between
+                                                align-items-center
+                                                resumen-item-border
+                                                pb-2">
+
+                                        <span class="fw-semibold">
+
+                                            Total Compra
+
+                                        </span>
+
+                                        <span id="total"
+                                              class="fs-4 fw-bold">
+
+                                            $ 0
+
+                                        </span>
+
+                                    </div>
+
+                                    <small class="text-muted d-block mt-1">
+
+                                        Cantidad adquirida × precio de compra
+
+                                    </small>
+
+                                </div>
+
+
+                                <!-- VALOR TOTAL VENTA -->
+
+                                <div class="col-md-6">
+
+                                    <div class="d-flex justify-content-between
+                                                align-items-center
+                                                resumen-item-border
+                                                pb-2">
+
+                                        <span class="fw-semibold">
+
+                                            Valor Total de Venta
+
+                                        </span>
+
+                                        <span id="totalVenta"
+                                              class="fs-4 fw-bold">
+
+                                            $ 0
+
+                                        </span>
+
+                                    </div>
+
+                                    <small class="text-muted d-block mt-1">
+
+                                        Cantidad de venta × precio de venta
+
+                                    </small>
+
+                                </div>
+
+
+                                <!-- GANANCIA ESTIMADA -->
+
+                                <div class="col-12 mt-3">
+
+                                    <div class="resumen-ganancia-box d-flex justify-content-between
+                                                align-items-center
+                                                p-3
+                                                rounded-3">
+
+                                        <span class="fw-bold d-flex align-items-center gap-2">
+
+                                            <i class="bi bi-graph-up-arrow"></i>
+
+                                            Ganancia Estimada
+
+                                        </span>
+
+                                        <span id="ganancia"
+                                              class="fs-4 fw-bold text-success">
+
+                                            $ 0
+
+                                        </span>
+
+                                    </div>
+
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                </div>
+
+
+                <!-- =====================================================
+                     BOTONES
+                ====================================================== -->
+
+                <div class="d-flex justify-content-end gap-3 mt-5 pt-4 border-top border-secondary border-opacity-25">
+
+                    <a href="{% url 'lista_adquisiciones' %}"
+                       class="btn btn-outline-secondary px-4 fw-semibold rounded-pill">
+
+                        <i class="bi bi-x-circle me-1"></i>
+
+                        Cancelar
+
+                    </a>
+
+
+                    <button type="submit"
+                            class="btn btn-warning text-dark fw-bold px-4 rounded-pill shadow-sm d-flex align-items-center gap-2">
+
+                        <i class="bi bi-save-fill"></i>
+
+                        Registrar Compra
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </div>
+
+    </div>
+
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+document.addEventListener('DOMContentLoaded', function () {
+
+    /* =========================================================
+       ELEMENTOS
+    ========================================================== */
+
+    const cantidad = document.getElementById('cantidad');
+
+    const producto = document.getElementById('producto_id');
+
+    const cantidadVenta = document.getElementById('cantidad_venta');
+
+    const precioCompra = document.getElementById('precio_compra');
+
+    const precioVenta = document.getElementById('precio_venta');
+
+    const total = document.getElementById('total');
+
+    const totalVenta = document.getElementById('totalVenta');
+
+    const ganancia = document.getElementById('ganancia');
+
+
+    /* =========================================================
+       FORMATO MONEDA
+    ========================================================== */
+
+    function formatoMoneda(valor) {
+        return window.formatearMonedaCOP(valor);
+    }
+
+
+    /* =========================================================
+       CALCULAR VALORES
+    ========================================================== */
+
+    function calcularValores() {
+
+        const cantidadValor =
+            parseFloat(cantidad.value) || 0;
+
+        const cantidadVentaValor =
+            parseFloat(cantidadVenta.value) || 0;
+
+        const precioCompraValor =
+            parseFloat(precioCompra.value) || 0;
+
+        const precioVentaIngresado = parseFloat(precioVenta.value) || 0;
+        const precioVentaCatalogo =
+            parseFloat(producto.options[producto.selectedIndex].dataset.precio) || 0;
+        const precioVentaValor =
+        precioVentaIngresado > 0 ? precioVentaIngresado : precioVentaCatalogo;
+
+
+        /* -----------------------------------------------
+           TOTAL DE COMPRA
+        ------------------------------------------------ */
+
+        const resultadoCompra =
+            cantidadValor * precioCompraValor;
+
+
+        /* -----------------------------------------------
+           TOTAL DE VENTA
+        ------------------------------------------------ */
+
+        const resultadoVenta =
+            cantidadVentaValor * precioVentaValor;
+
+
+        /* -----------------------------------------------
+           GANANCIA
+        ------------------------------------------------ */
+
+        const resultadoGanancia =
+            resultadoVenta - resultadoCompra;
+
+
+        /* -----------------------------------------------
+           MOSTRAR RESULTADOS
+        ------------------------------------------------ */
+
+        total.textContent =
+            formatoMoneda(resultadoCompra);
+
+        totalVenta.textContent =
+            formatoMoneda(resultadoVenta);
+
+        ganancia.textContent =
+            formatoMoneda(resultadoGanancia);
+
+
+        /* -----------------------------------------------
+           CAMBIAR COLOR DE GANANCIA
+        ------------------------------------------------ */
+
+        const gananciaBox = ganancia.closest('.resumen-ganancia-box');
+
+        if (resultadoGanancia < 0) {
+
+            ganancia.classList.remove('text-success');
+
+            ganancia.classList.add('text-danger');
+
+            if (gananciaBox) {
+                gananciaBox.classList.add('is-negative');
+            }
+
+        } else {
+
+            ganancia.classList.remove('text-danger');
+
+            ganancia.classList.add('text-success');
+
+            if (gananciaBox) {
+                gananciaBox.classList.remove('is-negative');
+            }
+
+        }
+
+    }
+
+
+    /* =========================================================
+       EVENTOS
+    ========================================================== */
+
+    cantidad.addEventListener(
+        'input',
+        calcularValores
+    );
+
+    cantidadVenta.addEventListener(
+        'input',
+        calcularValores
+    );
+
+    precioCompra.addEventListener(
+        'input',
+        calcularValores
+    );
+
+    precioVenta.addEventListener(
+        'input',
+        calcularValores
+    );
+
+    producto.addEventListener('change', function () {
+        const precioActual = producto.options[producto.selectedIndex].dataset.precio;
+        precioVenta.value = precioActual || '';
+        calcularValores();
+    });
+
+
+    /* =========================================================
+       FECHA ACTUAL
+    ========================================================== */
+
+    const fecha = document.getElementById('fecha');
+
+    if (fecha && !fecha.value) {
+
+        const hoy = new Date();
+
+        const año = hoy.getFullYear();
+
+        const mes = String(
+            hoy.getMonth() + 1
+        ).padStart(2, '0');
+
+        const dia = String(
+            hoy.getDate()
+        ).padStart(2, '0');
+
+        fecha.value =
+            `${año}-${mes}-${dia}`;
+
+    }
+
+
+    /* =========================================================
+       CÁLCULO INICIAL
+    ========================================================== */
+
+    calcularValores();
+
+});
+
+</script>
+
+{% endblock scripts %}

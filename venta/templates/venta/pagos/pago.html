@@ -1,0 +1,247 @@
+{% extends "base-clientes.html" %}
+{% load static %}
+
+{% block content %}
+
+<section class="container py-5 pago-page">
+
+  <!-- TÍTULO -->
+  <div class="text-center mb-5">
+    <h1 class="display-4 fw-bold text-uppercase text-warning mb-2 font-heading">
+      <i></i>
+      Finalizar Pedido
+    </h1>
+    <p class="text-white fs-5 mb-3">
+      Revisa tus datos y selecciona tu método de pago para completar la compra.
+    </p>
+  </div>
+
+  <!-- TARJETA PRINCIPAL -->
+  <div class="row justify-content-center">
+    <div class="col-12">
+      
+      <div class="card border-0 shadow-lg rounded-4 overflow-hidden bg-white">
+        
+        <!-- Encabezado de la Tarjeta -->
+        <div class="card-header bg-white text-dark fw-bold py-3 px-4 border-bottom d-flex align-items-center justify-content-between">
+          <span>
+            <i class="bi bi-shield-check me-2"></i>Detalles de pago y envío
+          </span>
+          <span class="badge bg-secondary text-white border-0">Paso final</span>
+        </div>
+
+        <div class="card-body p-4 p-md-5">
+          <form method="POST" action="{% url 'procesar_venta' %}" enctype="multipart/form-data" id="formventa" onsubmit="syncCarrito()">
+            {% csrf_token %}
+
+            <!-- Estructura en 2 Columnas Horizontales -->
+            <div class="row g-4 g-lg-5">
+              
+              <!-- Resumen del pedido a todo el ancho de la tarjeta -->
+              <div class="col-12">
+                <h6 class="fw-bold text-uppercase text-secondary small mb-3">
+                  <i class="bi bi-bag-check me-1"></i> Resumen de la Compra
+                </h6>
+
+                <div class="bg-light rounded-4 p-3 border tabla-animada pago-resumen-card">
+                  <div class="table-responsive" style="max-height: 180px; overflow-y: auto;">
+                    <table class="table table-borderless align-middle mb-0">
+                      <thead>
+                        <tr class="text-uppercase text-muted small border-bottom">
+                          <th>Producto</th>
+                          <th class="text-center">Cant.</th>
+                          <th class="text-end">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody id="resumenProductos"></tbody>
+                    </table>
+                  </div>
+
+                  <div class="d-flex justify-content-between align-items-center pt-2 mt-2 border-top">
+                    <span class="fw-bold text-uppercase text-secondary small">Total</span>
+                    <span class="h4 fw-bold text-success mb-0" id="montoTotalDisplay">$ 0</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- COLUMNA IZQUIERDA: Datos del cliente -->
+              <div class="col-12 col-lg-6 border-end-lg pe-lg-4">
+                
+                <!-- Sección 1: Datos Personales -->
+                <h6 class="fw-bold text-uppercase text-secondary small mb-3">
+                  <i class="bi bi-person-circle me-1"></i> Datos del Cliente
+                </h6>
+
+                <div class="form-floating mb-3">
+                  <input type="text" name="nombre" class="form-control border-2 shadow-none" id="nombreInput" placeholder="Nombre completo"
+                    value="{% if request.user.is_authenticated %}{{ request.user.get_full_name }}{% endif %}" minlength="2" required>
+                  <label for="nombreInput" class="text-secondary">Nombre completo</label>
+                </div>
+
+                <div class="row g-2 mb-4">
+                  <div class="col-md-6">
+                    <div class="form-floating">
+                      <input type="email" name="correo" class="form-control border-2 shadow-none" id="correoInput" placeholder="Correo"
+                        value="{% if request.user.is_authenticated %}{{ request.user.email }}{% endif %}" required>
+                      <label for="correoInput" class="text-secondary">Correo</label>
+                    </div>
+                  </div>
+                  <div class="col-md-6">
+                    <div class="form-floating">
+                      <input type="tel" name="telefono" class="form-control border-2 shadow-none" id="telefonoInput" placeholder="Teléfono"
+                        pattern="^\d{7,15}$" title="Ingresa entre 7 y 15 dígitos numéricos." inputmode="numeric"
+                        value="{% if request.user.is_authenticated %}{{ request.user.telefono }}{% endif %}" required>
+                      <label for="telefonoInput" class="text-secondary">Teléfono</label>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- COLUMNA DERECHA: Métodos de Pago + Confirmar -->
+              <div class="col-12 col-lg-6 ps-lg-4 d-flex flex-column justify-content-between">
+                <div>
+                  <h6 class="fw-bold text-uppercase text-secondary small mb-3">
+                    <i class="bi bi-credit-card me-1"></i> Método de Pago
+                  </h6>
+
+                  <!-- Opciones de Pago Horizontales -->
+                  <div class="row g-2 mb-3">
+                    <div class="col-6">
+                      <label class="w-100 h-100 p-3 rounded-3 border border-2 d-flex align-items-center bg-white shadow-sm role-button">
+                        <input class="form-check-input me-2 my-0" type="radio" name="pago" value="persona"
+                          onclick="mostrarInfoPago('persona')" required>
+                        <div>
+                          <span class="d-block fw-bold text-dark small">En el local</span>
+                          <span class="small text-muted d-none d-sm-block" style="font-size: 0.75rem;">En efectivo</span>
+                        </div>
+                      </label>
+                    </div>
+
+                    <div class="col-6">
+                      <label class="w-100 h-100 p-3 rounded-3 border border-2 d-flex align-items-center bg-white shadow-sm role-button">
+                        <input class="form-check-input me-2 my-0" type="radio" name="pago" value="transferencia"
+                          onclick="mostrarInfoPago('transferencia')">
+                        <div>
+                          <span class="d-block fw-bold text-dark small">Transferencia</span>
+                          <span class="small text-muted d-none d-sm-block" style="font-size: 0.75rem;">Nequi / Daviplata</span>
+                        </div>
+                      </label>
+                    </div>
+                  </div>
+
+                  <!-- Campos dinámicos de transferencia -->
+                  <div id="contenedorTipoTransferencia" class="form-floating mb-3 d-none">
+                    <select name="tipo_transferencia" id="tipoTransferenciaInput" class="form-select border-2 shadow-none">
+                      <option value="" selected disabled>Selecciona una opción</option>
+                      <option value="nequi">Nequi</option>
+                      <option value="daviplata">Daviplata</option>
+                    </select>
+                    <label for="tipoTransferenciaInput" class="text-secondary">Plataforma de destino</label>
+                  </div>
+
+                  <div id="contenedorComprobante" class="mb-3 d-none">
+                    <label for="comprobanteInput" class="form-label fw-semibold text-secondary small">Comprobante de Pago *</label>
+                    <input type="file" name="comprobante" id="comprobanteInput"
+                      class="form-control border-2 shadow-none"
+                      accept="image/*, application/pdf">
+                  </div>
+
+                  <div id="infoPago" class="alert rounded-3 d-none mb-3"></div>
+                </div>
+
+                <!-- Campos Ocultos y Botones de Acción -->
+                <div class="mt-4">
+                  <input type="hidden" name="carrito" id="carritoInput">
+                  <input type="hidden" name="factura_id" value="{{ factura_id|default:'' }}">
+
+                  <button type="submit" class="btn btn-warning text-dark fw-bold rounded-pill px-4 py-2 shadow-sm d-flex align-items-center justify-content-center gap-2 btn-crear-admin w-100 text-uppercase mb-2">
+                    <i class="bi bi-check-circle-fill"></i> Confirmar Compra
+                  </button>
+                  <a href="{% url 'carrito' %}" class="btn btn-outline-dark w-100 rounded-3 py-2 small">
+                    <i class="bi bi-arrow-left"></i> Volver al carrito
+                  </a>
+                </div>
+
+              </div>
+
+            </div>
+          </form>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+</section>
+
+<script>
+let carrito = JSON.parse(localStorage.getItem(window.CARRITO_STORAGE_KEY) || "[]");
+
+function syncCarrito() {
+  document.getElementById("carritoInput").value = JSON.stringify(carrito);
+}
+
+function calcularYMostrarTotal() {
+  let total = 0;
+  const tbody = document.getElementById("resumenProductos");
+  tbody.innerHTML = "";
+
+  if(carrito.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3" class="text-center text-muted py-3">El carrito está vacío</td></tr>`;
+  } else {
+    carrito.forEach(item => {
+      let subtotal = item.precio * item.cantidad;
+      total += subtotal;
+      let nombreItem = item.nombre || item.servicio || "Producto";
+
+      tbody.innerHTML += `
+        <tr class="border-bottom">
+          <td class="py-2 text-dark fw-semibold small">${nombreItem}</td>
+          <td class="text-center"><span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">${item.cantidad}</span></td>
+          <td class="text-end fw-bold text-dark small">${window.formatearMonedaCOP(subtotal)}</td>
+        </tr>
+      `;
+    });
+  }
+
+  document.getElementById("montoTotalDisplay").innerText =
+    window.formatearMonedaCOP(total);
+
+  syncCarrito();
+}
+
+calcularYMostrarTotal();
+
+function mostrarInfoPago(tipo) {
+  let info = document.getElementById("infoPago");
+  let comp = document.getElementById("contenedorComprobante");
+  let comprobanteInput = document.getElementById("comprobanteInput");
+  let tipoDiv = document.getElementById("contenedorTipoTransferencia");
+
+  info.classList.remove("d-none");
+
+  if (tipo === "persona") {
+    info.className = "alert alert-info border-0 rounded-3 mb-3 small";
+    info.innerHTML = "<i class='bi bi-info-circle-fill me-2'></i><strong>Pago en local:</strong> Pagas directamente al recoger tu pedido.";
+    comp.classList.add("d-none");
+    comprobanteInput.required = false;
+    tipoDiv.classList.add("d-none");
+  } else {
+    info.className = "alert alert-warning border-0 rounded-3 mb-3 small";
+    info.innerHTML = `
+      <div class="d-flex align-items-center mb-1">
+        <i class="bi bi-bank me-2"></i>
+        <strong>Datos bancarios:</strong>
+      </div>
+      <span class="d-block small ms-4">{{ datos_banco.banco }} — N°: <strong>{{ datos_banco.numero_cuenta }}</strong></span>
+      <span class="d-block mt-2">Adjunta el comprobante para poder finalizar la compra.</span>
+    `;
+    comp.classList.remove("d-none");
+    comprobanteInput.required = true;
+    tipoDiv.classList.remove("d-none");
+  }
+}
+</script>
+
+{% endblock content %}

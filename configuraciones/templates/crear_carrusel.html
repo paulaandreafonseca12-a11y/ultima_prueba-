@@ -1,0 +1,62 @@
+{% extends "base-admin.html" %}
+{% load static %}
+
+{% block content %}
+<div class="container py-4 configuracion-admin">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card border border-secondary border-opacity-25 rounded-4 shadow-lg overflow-hidden">
+                <div class="card-header border-bottom border-secondary border-opacity-25 p-4 d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0 fw-bold d-flex align-items-center gap-2">
+                        <i class="bi bi-images text-warning fs-5"></i>
+                        Agregar nueva imagen al carrusel
+                    </h5>
+                    <a href="{% url 'carrusel' %}"
+                       class="btn btn-sm btn-outline-light fw-bold rounded-pill px-3 py-2 d-flex align-items-center gap-1">
+                        <i class="bi bi-arrow-left"></i>
+                        Volver
+                    </a>
+                </div>
+                <div class="card-body p-4 p-md-5">
+                    <form method="post" enctype="multipart/form-data">
+                        {% csrf_token %}
+                        
+                        <div class="mb-3">
+                            <label for="{{ form.nombre.id_for_label }}" class="form-label fw-semibold">Nombre</label>
+                            {{ form.nombre }}
+                            {% if form.nombre.errors %}
+                                <div class="text-danger small">{{ form.nombre.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.imagen.id_for_label }}" class="form-label fw-semibold">Imagen</label>
+                            {{ form.imagen }}
+                            {% if form.imagen.help_text %}
+                                <div class="form-text">{{ form.imagen.help_text }}</div>
+                            {% endif %}
+                            {% if form.imagen.errors %}
+                                <div class="text-danger small">{{ form.imagen.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="{{ form.texto.id_for_label }}" class="form-label fw-semibold">Texto alternativo (Alt) *</label>
+                            {{ form.texto }}
+                            {% if form.texto.errors %}
+                                <div class="text-danger small">{{ form.texto.errors }}</div>
+                            {% endif %}
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 mt-4 pt-3 border-top border-secondary border-opacity-25">
+                            <a href="{% url 'carrusel' %}" class="btn btn-outline-secondary rounded-pill px-4">Cancelar</a>
+                            <button type="submit" class="btn btn-warning text-dark fw-bold rounded-pill px-4 btn-panel-gold">Guardar imagen</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

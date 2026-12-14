@@ -1,0 +1,313 @@
+{% extends 'base-admin.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container-fluid px-4 py-4 text-white">
+
+    <!-- ==========================================================
+         ENCABEZADO / BOTÓN NUEVA MARCA
+    ========================================================== -->
+    <div class="row mb-4">
+        <div class="col-12 d-flex justify-content-end align-items-center">
+            <a href="{% url 'crear_marca' %}"
+               class="btn btn-warning text-dark fw-bold rounded-pill px-4 py-2 shadow-sm d-flex align-items-center gap-2 btn-crear-admin">
+                <i class="bi bi-plus-circle-fill fs-6"></i>
+                Nueva Marca
+            </a>
+        </div>
+    </div>
+
+    <!-- ==========================================================
+         MENSAJES
+    ========================================================== -->
+    {% if messages %}
+        {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show bg-gradient-dark text-white border border-secondary border-opacity-25 rounded-4 shadow-sm mb-4"
+                 role="alert">
+                <i class="bi bi-info-circle-fill me-2 text-warning"></i>
+                {{ message }}
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    <!-- ==========================================================
+         TARJETAS DE ESTADÍSTICAS / RESUMEN
+    ========================================================== -->
+    <div class="row g-4 mb-4">
+
+        <!-- TOTAL MARCAS -->
+        <div class="col-md-4">
+            <div class="card bg-gradient-dark text-white border border-secondary border-opacity-25 h-100 shadow rounded-4 card-hover-effect overflow-hidden">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex flex-column">
+                        <span class="text-white-50 fs-7 fw-semibold text-uppercase tracking-wider mb-1">
+                            Total Marcas
+                        </span>
+                        <h2 class="display-6 fw-bold mb-0 text-white">
+                            {{ total_marcas|default:"0" }}
+                        </h2>
+                    </div>
+                    <div class="rounded-4 p-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width: 60px; height: 60px; background: rgba(13, 110, 253, 0.15); border: 1px solid rgba(13, 110, 253, 0.3);">
+                        <i class="bi bi-tags fs-2 text-primary"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARCAS ACTIVAS -->
+        <div class="col-md-4">
+            <div class="card bg-gradient-dark text-white border border-secondary border-opacity-25 h-100 shadow rounded-4 card-hover-effect overflow-hidden">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex flex-column">
+                        <span class="text-white-50 fs-7 fw-semibold text-uppercase tracking-wider mb-1">
+                            Activas
+                        </span>
+                        <h2 class="display-6 fw-bold mb-0 text-success">
+                            {{ marcas_activas|default:"0" }}
+                        </h2>
+                    </div>
+                    <div class="rounded-4 p-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width: 60px; height: 60px; background: rgba(25, 135, 84, 0.15); border: 1px solid rgba(25, 135, 84, 0.3);">
+                        <i class="bi bi-check-circle-fill fs-2 text-success"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- MARCAS INACTIVAS -->
+        <div class="col-md-4">
+            <div class="card bg-gradient-dark text-white border border-secondary border-opacity-25 h-100 shadow rounded-4 card-hover-effect overflow-hidden">
+                <div class="card-body p-4 d-flex align-items-center justify-content-between">
+                    <div class="d-flex flex-column">
+                        <span class="text-white-50 fs-7 fw-semibold text-uppercase tracking-wider mb-1">
+                            Inactivas
+                        </span>
+                        <h2 class="display-6 fw-bold mb-0 text-danger">
+                            {{ marcas_inactivas|default:"0" }}
+                        </h2>
+                    </div>
+                    <div class="rounded-4 p-3 d-flex align-items-center justify-content-center flex-shrink-0"
+                         style="width: 60px; height: 60px; background: rgba(220, 53, 69, 0.15); border: 1px solid rgba(220, 53, 69, 0.3);">
+                        <i class="bi bi-x-circle-fill fs-2 text-danger"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ==========================================================
+         TABLA DE MARCAS
+    ========================================================== -->
+    <div class="card bg-gradient-dark text-white border border-secondary border-opacity-25 rounded-4 shadow-lg overflow-hidden">
+
+        <div class="card-header bg-gradient-header border-bottom border-secondary border-opacity-25 p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+            <h5 class="fw-bold mb-0 text-white d-flex align-items-center gap-2">
+                <i class="bi bi-tag-fill text-warning"></i>
+                Marcas Registradas
+            </h5>
+
+            <!-- Botones de filtro con Bootstrap -->
+            <div id="filtrosEstadoMarcas" class="d-flex flex-wrap align-items-center gap-2" role="group" aria-label="Filtrar marcas por estado">
+                <button type="button"
+                        class="btn btn-sm btn-outline-info fw-semibold rounded-3 px-3 py-2 active"
+                        data-filtro="todas">
+                    Todas
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-2"
+                        data-filtro="activa">
+                    Activas
+                </button>
+                <button type="button"
+                        class="btn btn-sm btn-outline-secondary text-white-50 fw-semibold rounded-3 px-3 py-2"
+                        data-filtro="inactiva">
+                    Inactivas
+                </button>
+            </div>
+        </div>
+
+        <div class="card-body p-0">
+            <div class="table-responsive p-3">
+
+                <table id="tablamarcas" class="table table-dark table-hover align-middle mb-0 bg-transparent w-100">
+
+                    <thead>
+                        <tr class="text-white-50 border-bottom border-secondary border-opacity-25 text-uppercase fs-8 tracking-wide bg-black bg-opacity-40">
+                            <th width="100" class="ps-3 py-3">Código</th>
+                            <th class="py-3">Marca</th>
+                            <th class="py-3">Descripción</th>
+                            <th class="text-center py-3">Productos</th>
+                            <th class="text-center py-3">Estado</th>
+                            <th class="text-center py-3" width="120">Acciones</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                    {% for marca in marcas %}
+
+                    <tr class="border-bottom border-secondary border-opacity-10"
+                        data-estado="{% if marca.estado %}activa{% else %}inactiva{% endif %}">
+
+                        <!-- CÓDIGO -->
+                        <td class="fw-bold text-warning ps-3 admin-table-code">
+                            #{{ marca.codigo }}
+                        </td>
+
+                        <!-- MARCA -->
+                        <td>
+                            <div class="d-flex align-items-center">
+                                <div class="rounded-3 p-2 d-flex align-items-center justify-content-center me-3 shadow-sm"
+                                     style="width:45px; height:45px; background: rgba(255, 193, 7, 0.15); border: 1px solid rgba(255, 193, 7, 0.3);">
+                                    <i class="bi bi-tag-fill text-warning fs-5"></i>
+                                </div>
+                                <div>
+                                    <h6 class="mb-0 fw-bold text-white">
+                                        {{ marca.nombre }}
+                                    </h6>
+                                </div>
+                            </div>
+                        </td>
+
+                        <!-- DESCRIPCIÓN -->
+                        <td>
+                            {% if marca.descripcion %}
+                                <span class="text-white-50 fs-7">
+                                    {{ marca.descripcion }}
+                                </span>
+                            {% else %}
+                                <span class="text-white-50 opacity-50 fst-italic fs-7">
+                                    Sin descripción
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- PRODUCTOS ASOCIADOS -->
+                        <td class="text-center">
+                            <span class="badge bg-black bg-opacity-60 text-info border border-info border-opacity-30 rounded-pill fs-8 px-3 py-2">
+                                <i class="bi bi-boxes me-1"></i>
+                                {{ marca.productos.count }}
+                            </span>
+                        </td>
+
+                        <!-- ESTADO -->
+                        <td class="text-center">
+                            {% if marca.estado %}
+                                <span class="badge badge-status-confirmada rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Activa
+                                </span>
+                            {% else %}
+                                <span class="badge badge-status-cancelada rounded-pill px-3 py-2 fw-semibold">
+                                    <i class="bi bi-x-circle-fill me-1"></i> Inactiva
+                                </span>
+                            {% endif %}
+                        </td>
+
+                        <!-- ACCIONES -->
+                        <td class="text-center">
+                            <div class="d-flex justify-content-center gap-1">
+                                <a href="{% url 'editar_marca' marca.pk %}"
+                                   class="btn btn-sm btn-light border shadow-sm table-action-btn"
+                                   title="Editar marca">
+                                    <i class="bi bi-pencil text-warning"></i>
+                                </a>
+
+                                <button type="button"
+                                   class="btn btn-sm btn-light border shadow-sm table-action-btn"
+                                   data-url="{% url 'eliminar_marca' marca.pk %}"
+                                   data-nombre="{{ marca.nombre }}"
+                                   data-titulo="Eliminar Marca"
+                                   data-metodo="POST"
+                                   onclick="abrirModalEliminar(this)"
+                                   title="Eliminar marca">
+                                    <i class="bi bi-trash text-danger"></i>
+                                </button>
+                            </div>
+                        </td>
+
+                    </tr>
+
+                    {% empty %}
+
+                    <tr>
+                        <td colspan="6" class="text-center py-5">
+                            <div class="mb-2">
+                                <i class="bi bi-tags fs-1 text-white-50"></i>
+                            </div>
+                            <h6 class="text-white fw-semibold mb-1">No hay marcas registradas</h6>
+                            <p class="text-white-50 small mb-0">Registra una nueva marca para comenzar.</p>
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+        </div>
+
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<link rel="stylesheet" href="{% static 'css/datatables.css' %}">
+
+<script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+<script src="{% static 'js/datatables.js' %}"></script>
+<script src="{% static 'js/tconf/tconf-tablamarcas.js' %}"></script>
+<script>
+    $(function () {
+        let filtroEstadoMarcaActual = 'todas';
+
+        function marcarBotonActivo($botonSeleccionado) {
+            $('#filtrosEstadoMarcas button')
+                .removeClass('active btn-outline-info text-info')
+                .addClass('btn-outline-secondary text-white-50');
+
+            $botonSeleccionado
+                .removeClass('btn-outline-secondary text-white-50')
+                .addClass('active btn-outline-info');
+        }
+
+        const $tablaEl = $('#tablamarcas');
+        if (window.jQuery && $.fn.dataTable && $.fn.dataTable.isDataTable($tablaEl)) {
+            const tabla = $tablaEl.DataTable();
+
+            $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+                if (settings.nTable.id !== 'tablamarcas') {
+                    return true;
+                }
+                if (filtroEstadoMarcaActual === 'todas') {
+                    return true;
+                }
+
+                const rowNode = tabla.row(dataIndex).node();
+                const estadoFila = $(rowNode).attr('data-estado');
+                return estadoFila === filtroEstadoMarcaActual;
+            });
+
+            $('#filtrosEstadoMarcas button').on('click', function () {
+                marcarBotonActivo($(this));
+                filtroEstadoMarcaActual = $(this).data('filtro');
+                tabla.draw();
+            });
+        } else {
+            $('#filtrosEstadoMarcas button').on('click', function () {
+                marcarBotonActivo($(this));
+                const filtro = $(this).data('filtro');
+                $('#tablamarcas tbody tr[data-estado]').each(function () {
+                    const estado = $(this).attr('data-estado');
+                    $(this).toggle(filtro === 'todas' || estado === filtro);
+                });
+            });
+        }
+    });
+</script>
+{% endblock scripts %}

@@ -1,0 +1,1103 @@
+import re
+from decimal import Decimal
+
+from django import forms
+from django.db.models.functions import Lower, Trim
+
+from .models import (
+    Producto,
+    Categoria,
+    Proveedor,
+    Marca,
+    DetalleProducto,
+    Promocion,
+)
+
+NOMBRE_PROMOCION_PATTERN = (
+    r'^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$'
+)
+
+
+class PorcentajeDescuentoField(forms.DecimalField):
+    default_error_messages = {
+        'invalid': 'Ingrese un porcentaje numérico, por ejemplo 20 o 20%.',
+    }
+
+    def to_python(self, value):
+        if isinstance(value, str):
+            value = value.strip()
+            if '%' in value:
+                if not value.endswith('%') or value.count('%') != 1:
+                    raise forms.ValidationError(
+                        'Escriba el signo % solo al final del porcentaje.',
+                        code='invalid',
+                    )
+                value = value[:-1].strip()
+        return super().to_python(value)
+
+
+class ValidacionPromocionMixin:
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['nombre'].error_messages.update({
+            'required': 'Ingrese el nombre de la promoción usando solo letras.',
+            'invalid': 'Use solo letras y espacios; el nombre no admite números.',
+            'max_length': 'El nombre de la promoción no puede superar 150 caracteres.',
+        })
+        self.fields['porcentaje_descuento'].error_messages.update({
+            'required': 'Ingrese el descuento usando solo números.',
+            'invalid': 'El descuento debe contener solo números y signo %.',
+            'max_digits': 'El descuento admite máximo 5 dígitos y 2 decimales.',
+            'max_decimal_places': 'El descuento admite máximo 2 decimales.',
+            'max_whole_digits': 'El descuento admite máximo 3 dígitos enteros.',
+        })
+        for campo_fecha in ('fecha_inicio', 'fecha_fin'):
+            self.fields[campo_fecha].error_messages.update({
+                'required': 'Seleccione una fecha válida.',
+                'invalid': 'Ingrese una fecha válida.',
+            })
+        for campo_relacion in ('codigo_servicio', 'codigo_producto'):
+            self.fields[campo_relacion].error_messages.update({
+                'invalid_choice': 'Seleccione una opción válida.',
+            })
+        self.fields['imagen'].error_messages.update({
+            'invalid_image': 'Seleccione un archivo de imagen válido.',
+        })
+
+
+# ==========================================================
+# VALIDACIONES GENERALES
+# ==========================================================
+
+def validar_texto(valor, campo):
+    """
+    Permite letras, números, espacios y caracteres
+    propios del español.
+    """
+
+    if not valor:
+        raise forms.ValidationError(
+            f'El campo {campo} es obligatorio.'
+        )
+
+    valor = valor.strip()
+
+    if len(valor) < 2:
+        raise forms.ValidationError(
+            f'El campo {campo} debe tener al menos 2 caracteres.'
+        )
+
+    if not re.fullmatch(
+        r'[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]+',
+        valor
+    ):
+        raise forms.ValidationError(
+            f'El campo {campo} solo puede contener '
+            'letras, números y espacios.'
+        )
+
+    return valor
+
+
+def validar_solo_letras(valor, campo):
+    """
+    Permite únicamente letras, tildes, ñ, ü y espacios.
+    No permite números ni símbolos.
+    """
+
+    if not valor or not valor.strip():
+        raise forms.ValidationError(
+            f'El campo {campo} es obligatorio.'
+        )
+
+    valor = valor.strip()
+
+    if len(valor) < 2:
+        raise forms.ValidationError(
+            f'El campo {campo} debe tener al menos 2 caracteres.'
+        )
+
+    if not re.fullmatch(
+        r'[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+',
+        valor
+    ):
+        raise forms.ValidationError(
+            f'El campo {campo} solo puede contener letras y espacios.'
+        )
+
+    return valor
+
+
+def validar_descripcion(valor, campo):
+    """
+    Valida descripciones permitiendo caracteres útiles
+    como punto, coma, dos puntos, #, *, /, paréntesis,
+    guion, guion bajo y otros signos habituales.
+    """
+
+    if not valor:
+        return valor
+
+    valor = valor.strip()
+
+    if not re.fullmatch(
+        r'[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s.,:#*/()_+¡!¿?–—\-"\'$%@&]+',
+        valor
+    ):
+        raise forms.ValidationError(
+            f'El campo {campo} contiene caracteres no permitidos.'
+        )
+
+    return valor
+
+
+# ==========================================================
+# FORMULARIO PRODUCTO
+# ==========================================================
+
+class ProductoForm(forms.ModelForm):
+
+    class Meta:
+        model = Producto
+
+        fields = [
+            'nombre',
+            'descripcion',
+            'codigo_categoria',
+            'codigo_marca',
+            'precio',
+            'imagen',
+            'estado',
+        ]
+
+        widgets = {
+            'nombre': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Nombre del producto',
+                    'pattern': r'^[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s]+$',
+                    'title': 'El nombre solo puede contener letras, números y espacios.',
+                }
+            ),
+
+            'descripcion': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'Descripción del producto',
+                }
+            ),
+
+            'codigo_categoria': forms.Select(
+                attrs={
+                    'class': 'form-select',
+                }
+            ),
+
+            'codigo_marca': forms.Select(
+                attrs={
+                    'class': 'form-select',
+                }
+            ),
+
+            'precio': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': '0',
+                    'step': '0.01',
+                    'placeholder': 'Precio',
+                }
+            ),
+
+            'imagen': forms.ClearableFileInput(
+                attrs={
+                    'class': 'form-control',
+                }
+            ),
+
+            'estado': forms.CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
+        }
+
+        labels = {
+            'nombre': 'Nombre del Producto',
+            'descripcion': 'Descripción',
+            'codigo_categoria': 'Categoría',
+            'codigo_marca': 'Marca',
+            'precio': 'Precio de venta actual',
+            'imagen': 'Imagen',
+            'estado': 'Activo',
+        }
+
+        help_texts = {
+            'precio': (
+                'Este es el precio vigente en el catálogo.'
+            ),
+        }
+
+    # FILTRAR MARCAS ACTIVAS
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+        if 'codigo_marca' in self.fields:
+            self.fields['codigo_marca'].queryset = (
+                Marca.objects
+                .filter(estado=True)
+                .order_by('nombre')
+            )
+
+            self.fields['codigo_marca'].empty_label = (
+                'Seleccione una marca (opcional)'
+            )
+
+    # VALIDAR MARCA
+
+    def clean_codigo_marca(self):
+        marca = self.cleaned_data.get('codigo_marca')
+
+        if marca is not None and not marca.estado:
+            raise forms.ValidationError(
+                'No se puede asignar una marca inactiva '
+                'a un producto.'
+            )
+
+        return marca
+
+    # VALIDAR NOMBRE DEL PRODUCTO
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data.get('nombre')
+
+        nombre = validar_texto(
+            nombre,
+            'nombre del producto'
+        )
+
+        productos_existentes = Producto.objects.annotate(
+            nombre_normalizado=Lower(Trim('nombre'))
+        ).filter(
+            nombre_normalizado=nombre.lower()
+        )
+
+        if self.instance.pk:
+            productos_existentes = productos_existentes.exclude(
+                pk=self.instance.pk
+            )
+
+        if productos_existentes.exists():
+            raise forms.ValidationError(
+                'Ya existe un producto registrado con ese nombre.'
+            )
+
+        return nombre
+
+    # VALIDAR DESCRIPCIÓN
+
+    def clean_descripcion(self):
+        descripcion = self.cleaned_data.get('descripcion')
+
+        return validar_descripcion(
+            descripcion,
+            'descripción'
+        )
+
+    # VALIDAR PRECIO
+
+    def clean_precio(self):
+        precio = self.cleaned_data.get('precio')
+
+        if precio is not None and precio < 0:
+            raise forms.ValidationError(
+                'El precio no puede ser negativo.'
+            )
+
+        return precio
+
+
+# ==========================================================
+# FORMULARIO DETALLE PRODUCTO
+# STOCK / EXISTENCIAS
+# ==========================================================
+
+class DetalleProductoForm(forms.ModelForm):
+
+    class Meta:
+        model = DetalleProducto
+
+        fields = [
+            'cantidad_actual',
+            'stock_min',
+            'stock_max',
+            'observaciones',
+        ]
+
+        widgets = {
+            'cantidad_actual': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': '0',
+                    'step': '1',
+                }
+            ),
+
+            'stock_min': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': '0',
+                    'step': '1',
+                }
+            ),
+
+            'stock_max': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': '0',
+                    'step': '1',
+                }
+            ),
+
+            'observaciones': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'Observaciones',
+                }
+            ),
+        }
+
+        labels = {
+            'cantidad_actual': 'Cantidad Actual',
+            'stock_min': 'Stock Mínimo',
+            'stock_max': 'Stock Máximo',
+            'observaciones': 'Observaciones',
+        }
+
+    # VALIDAR CANTIDAD ACTUAL
+
+    def clean_cantidad_actual(self):
+        cantidad = self.cleaned_data.get('cantidad_actual')
+
+        if cantidad is not None and cantidad < 0:
+            raise forms.ValidationError(
+                'La cantidad actual no puede ser negativa.'
+            )
+
+        return cantidad
+
+    # VALIDAR STOCK MÍNIMO
+
+    def clean_stock_min(self):
+        stock_min = self.cleaned_data.get('stock_min')
+
+        if stock_min is not None and stock_min < 0:
+            raise forms.ValidationError(
+                'El stock mínimo no puede ser negativo.'
+            )
+
+        return stock_min
+
+    # VALIDAR STOCK MÁXIMO
+
+    def clean_stock_max(self):
+        stock_max = self.cleaned_data.get('stock_max')
+
+        if stock_max is not None and stock_max < 0:
+            raise forms.ValidationError(
+                'El stock máximo no puede ser negativo.'
+            )
+
+        return stock_max
+
+    # VALIDAR RELACIÓN ENTRE STOCK MÍNIMO Y MÁXIMO
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        stock_min = cleaned_data.get('stock_min')
+        stock_max = cleaned_data.get('stock_max')
+
+        if (
+            stock_min is not None
+            and stock_max is not None
+            and stock_max < stock_min
+        ):
+            raise forms.ValidationError(
+                'El stock máximo no puede ser menor '
+                'que el stock mínimo.'
+            )
+
+        return cleaned_data
+
+
+# ==========================================================
+# FORMULARIO PARA EDITAR ÚNICAMENTE LAS EXISTENCIAS
+# ==========================================================
+
+class EditarExistenciasForm(forms.ModelForm):
+
+    class Meta:
+        model = DetalleProducto
+
+        fields = ['cantidad_actual']
+
+        widgets = {
+            'cantidad_actual': forms.NumberInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': '0',
+                    'step': '1',
+                    'required': True,
+                }
+            ),
+        }
+
+        labels = {
+            'cantidad_actual': 'Cantidad actual',
+        }
+
+    def clean_cantidad_actual(self):
+        cantidad = self.cleaned_data.get('cantidad_actual')
+
+        if cantidad is None:
+            raise forms.ValidationError(
+                'Debes ingresar una cantidad.'
+            )
+
+        if cantidad < 0:
+            raise forms.ValidationError(
+                'La cantidad actual no puede ser negativa.'
+            )
+
+        return cantidad
+
+
+# ==========================================================
+# FORMULARIO CATEGORÍA
+# ==========================================================
+
+class CategoriaForm(forms.ModelForm):
+
+    class Meta:
+        model = Categoria
+
+        fields = [
+            'nombre',
+            'descripcion',
+        ]
+
+        widgets = {
+            'nombre': forms.TextInput(
+                attrs={
+                    'class': 'form-control border-secondary',
+                    'placeholder': 'Ingrese el nombre de la categoría',
+                    'pattern': r'^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$',
+                    'title': 'Solo se permiten letras y espacios.',
+                }
+            ),
+
+            'descripcion': forms.Textarea(
+                attrs={
+                    'class': 'form-control border-secondary',
+                    'placeholder': 'Descripción de la categoría',
+                    'rows': 4,
+                }
+            ),
+        }
+
+        labels = {
+            'nombre': 'Nombre de Categoría',
+            'descripcion': 'Descripción',
+        }
+
+    # VALIDAR NOMBRE
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data.get('nombre')
+
+        return validar_solo_letras(
+            nombre,
+            'nombre de la categoría'
+        )
+
+    # VALIDAR DESCRIPCIÓN
+
+    def clean_descripcion(self):
+        descripcion = self.cleaned_data.get('descripcion')
+
+        return validar_descripcion(
+            descripcion,
+            'descripción'
+        )
+
+
+# ==========================================================
+# FORMULARIO PROVEEDOR
+# ==========================================================
+
+class ProveedorForm(forms.ModelForm):
+
+    class Meta:
+        model = Proveedor
+
+        fields = [
+            'nombre',
+            'telefono',
+            'correo',
+            'direccion',
+        ]
+
+        widgets = {
+            'nombre': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Nombre del proveedor',
+                    'pattern': r'^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$',
+                    'title': 'Solo se permiten letras y espacios.',
+                }
+            ),
+
+            'telefono': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': '3001234567',
+                    'pattern': r'^[0-9]+$',
+                    'inputmode': 'numeric',
+                    'title': 'El teléfono solo puede contener números.',
+                }
+            ),
+
+            'correo': forms.EmailInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'correo@ejemplo.com',
+                }
+            ),
+
+            'direccion': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Calle 10 # 20-30',
+                }
+            ),
+        }
+
+        labels = {
+            'nombre': 'Nombre del Proveedor',
+            'telefono': 'Teléfono',
+            'correo': 'Correo Electrónico',
+            'direccion': 'Dirección',
+        }
+
+    # VALIDAR NOMBRE
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data.get('nombre')
+
+        return validar_solo_letras(
+            nombre,
+            'nombre del proveedor'
+        )
+
+    # VALIDAR TELÉFONO
+
+    def clean_telefono(self):
+        telefono = self.cleaned_data.get('telefono')
+
+        if not telefono:
+            return telefono
+
+        telefono = telefono.strip()
+
+        if not telefono.isdigit():
+            raise forms.ValidationError(
+                'El teléfono solo puede contener números.'
+            )
+
+        if len(telefono) < 7 or len(telefono) > 15:
+            raise forms.ValidationError(
+                'El teléfono debe tener entre 7 y 15 números.'
+            )
+
+        return telefono
+
+    # VALIDAR DIRECCIÓN
+
+    def clean_direccion(self):
+        direccion = self.cleaned_data.get('direccion')
+
+        if not direccion:
+            return direccion
+
+        direccion = direccion.strip()
+
+        if not re.fullmatch(
+            r'[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s.,#*/()_-]+',
+            direccion
+        ):
+            raise forms.ValidationError(
+                'La dirección contiene caracteres no permitidos.'
+            )
+
+        return direccion
+
+
+# ==========================================================
+# FORMULARIO MARCA
+# ==========================================================
+
+class MarcaForm(forms.ModelForm):
+
+    class Meta:
+        model = Marca
+
+        fields = [
+            'nombre',
+            'descripcion',
+            'estado',
+        ]
+
+        widgets = {
+            'nombre': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Nombre de la marca',
+                    'pattern': r'^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$',
+                    'title': 'El nombre solo puede contener letras y espacios.',
+                }
+            ),
+
+            'descripcion': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Descripción de la marca',
+                    'rows': 3,
+                }
+            ),
+
+            'estado': forms.CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
+        }
+
+        labels = {
+            'nombre': 'Nombre de la Marca',
+            'descripcion': 'Descripción',
+            'estado': 'Activo',
+        }
+
+    # VALIDAR NOMBRE
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data.get('nombre')
+
+        return validar_solo_letras(
+            nombre,
+            'nombre de la marca'
+        )
+
+    # VALIDAR DESCRIPCIÓN
+
+    def clean_descripcion(self):
+        descripcion = self.cleaned_data.get('descripcion')
+
+        return validar_descripcion(
+            descripcion,
+            'descripción'
+        )
+
+
+# ==========================================================
+# FORMULARIO PROMOCIÓN
+# ==========================================================
+
+class PromocionForm(ValidacionPromocionMixin, forms.ModelForm):
+    porcentaje_descuento = PorcentajeDescuentoField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal('0'),
+        max_value=Decimal('50'),
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'inputmode': 'decimal',
+            'pattern': r'^\d+(?:\.\d{1,2})?%?$',
+            'placeholder': 'Ej. 20 o 20%',
+            'title': 'Ingrese un número entre 0 y 50; puede agregar % al final.',
+        }),
+    )
+
+    class Meta:
+        model = Promocion
+
+        fields = [
+            'codigo_servicio',
+            'codigo_producto',
+            'nombre',
+            'porcentaje_descuento',
+            'fecha_inicio',
+            'fecha_fin',
+            'descripcion',
+            'imagen',
+            'estado',
+        ]
+
+        widgets = {
+            'codigo_servicio': forms.Select(
+                attrs={
+                    'class': 'form-select',
+                }
+            ),
+
+            'codigo_producto': forms.Select(
+                attrs={
+                    'class': 'form-select',
+                }
+            ),
+
+            'nombre': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Ej. Promoción de Verano',
+                    'pattern': r'^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$',
+                    'title': 'El nombre solo puede contener letras y espacios.',
+                }
+            ),
+
+            'porcentaje_descuento': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'min': '0',
+                    'max': '50',
+                    'step': '0.01',
+                    'placeholder': 'Ej. 20',
+                    'title': 'El descuento debe estar entre 0 y 50.',
+                }
+            ),
+
+            'fecha_inicio': forms.DateInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date',
+                }
+            ),
+
+            'fecha_fin': forms.DateInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date',
+                }
+            ),
+
+            'descripcion': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Descripción de la promoción',
+                    'rows': 3,
+                }
+            ),
+
+            'imagen': forms.ClearableFileInput(
+                attrs={
+                    'class': 'form-control',
+                }
+            ),
+
+            'estado': forms.CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
+        }
+
+        labels = {
+            'codigo_servicio': 'Servicio Asociado',
+            'codigo_producto': 'Producto Asociado',
+            'nombre': 'Nombre de la Promoción',
+            'porcentaje_descuento': 'Porcentaje de Descuento',
+            'fecha_inicio': 'Fecha de Inicio',
+            'fecha_fin': 'Fecha de Fin',
+            'descripcion': 'Descripción',
+            'imagen': 'Imagen',
+            'estado': 'Activo',
+        }
+
+    # VALIDAR NOMBRE
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data.get('nombre')
+
+        return validar_solo_letras(
+            nombre,
+            'nombre de la promoción'
+        )
+
+    # VALIDAR PORCENTAJE
+
+    def clean_porcentaje_descuento(self):
+        porcentaje = self.cleaned_data.get(
+            'porcentaje_descuento'
+        )
+
+        if porcentaje is None:
+            raise forms.ValidationError(
+                'El porcentaje de descuento es obligatorio.'
+            )
+
+        if porcentaje < 0 or porcentaje > 50:
+            raise forms.ValidationError(
+                'El porcentaje de descuento debe estar entre 0 y 50.'
+            )
+
+        return porcentaje
+
+    # VALIDAR DESCRIPCIÓN
+
+    def clean_descripcion(self):
+        descripcion = self.cleaned_data.get('descripcion')
+
+        if not descripcion:
+            return descripcion
+
+        descripcion = descripcion.strip()
+
+        if len(descripcion) < 10:
+            raise forms.ValidationError(
+                'La descripción debe tener al menos 10 caracteres.'
+            )
+
+        if not re.fullmatch(
+            r'[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s.,#*/()_-]+',
+            descripcion
+        ):
+            raise forms.ValidationError(
+                'La descripción contiene caracteres no permitidos.'
+            )
+
+        return descripcion
+
+    # VALIDAR FECHAS Y ASOCIACIÓN
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        fecha_inicio = cleaned_data.get('fecha_inicio')
+        fecha_fin = cleaned_data.get('fecha_fin')
+
+        if fecha_inicio and fecha_fin:
+            if fecha_fin < fecha_inicio:
+                self.add_error(
+                    'fecha_fin',
+                    'La fecha de finalización no puede '
+                    'ser anterior a la fecha de inicio.'
+                )
+
+        codigo_producto = cleaned_data.get('codigo_producto')
+        codigo_servicio = cleaned_data.get('codigo_servicio')
+
+        if bool(codigo_producto) == bool(codigo_servicio):
+            raise forms.ValidationError(
+                'La promoción debe estar asociada a un solo producto '
+                'o a un solo servicio, no a ambos.'
+            )
+
+        return cleaned_data
+
+
+# ==========================================================
+# FORMULARIO EDITAR PROMOCIÓN
+# ==========================================================
+
+class PromocionEditarForm(ValidacionPromocionMixin, forms.ModelForm):
+    porcentaje_descuento = PorcentajeDescuentoField(
+        max_digits=5,
+        decimal_places=2,
+        min_value=Decimal('0'),
+        max_value=Decimal('50'),
+        widget=forms.TextInput(attrs={
+            'class': 'form-control',
+            'inputmode': 'decimal',
+            'pattern': r'^\d+(?:\.\d{1,2})?%?$',
+            'placeholder': 'Ej. 20 o 20%',
+            'title': 'Ingrese un número entre 0 y 50; puede agregar % al final.',
+        }),
+    )
+
+    class Meta:
+        model = Promocion
+
+        fields = [
+            'codigo_servicio',
+            'codigo_producto',
+            'nombre',
+            'porcentaje_descuento',
+            'fecha_inicio',
+            'fecha_fin',
+            'descripcion',
+            'imagen',
+            'estado',
+        ]
+
+        widgets = {
+            'codigo_servicio': forms.Select(
+                attrs={
+                    'class': 'form-select',
+                }
+            ),
+
+            'codigo_producto': forms.Select(
+                attrs={
+                    'class': 'form-select',
+                }
+            ),
+
+            'nombre': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'placeholder': 'Nombre de la promoción',
+                    'pattern': r'^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s]+$',
+                    'title': 'El nombre solo puede contener letras y espacios.',
+                }
+            ),
+
+            'porcentaje_descuento': forms.TextInput(
+                attrs={
+                    'class': 'form-control',
+                    'inputmode': 'decimal',
+                    'pattern': r'^\d+(?:\.\d{1,2})?%?$',
+                    'placeholder': 'Ej. 20 o 20%',
+                    'title': 'Ingrese un número entre 0 y 50; puede agregar % al final.',
+                }
+            ),
+
+            'fecha_inicio': forms.DateInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date',
+                }
+            ),
+
+            'fecha_fin': forms.DateInput(
+                attrs={
+                    'class': 'form-control',
+                    'type': 'date',
+                }
+            ),
+
+            'descripcion': forms.Textarea(
+                attrs={
+                    'class': 'form-control',
+                    'rows': 3,
+                    'placeholder': 'Descripción de la promoción',
+                }
+            ),
+
+            'imagen': forms.ClearableFileInput(
+                attrs={
+                    'class': 'form-control',
+                }
+            ),
+
+            'estado': forms.CheckboxInput(
+                attrs={
+                    'class': 'form-check-input',
+                }
+            ),
+        }
+
+        labels = {
+            'codigo_servicio': 'Servicio Asociado',
+            'codigo_producto': 'Producto Asociado',
+            'nombre': 'Nombre de la Promoción',
+            'porcentaje_descuento': 'Porcentaje de Descuento',
+            'fecha_inicio': 'Fecha de Inicio',
+            'fecha_fin': 'Fecha de Fin',
+            'descripcion': 'Descripción',
+            'imagen': 'Imagen',
+            'estado': 'Activo',
+        }
+
+    # VALIDAR NOMBRE
+
+    def clean_nombre(self):
+        nombre = self.cleaned_data.get('nombre')
+
+        return validar_solo_letras(
+            nombre,
+            'nombre de la promoción'
+        )
+
+    # VALIDAR PORCENTAJE
+
+    def clean_porcentaje_descuento(self):
+        porcentaje = self.cleaned_data.get(
+            'porcentaje_descuento'
+        )
+
+        if porcentaje is None:
+            raise forms.ValidationError(
+                'El porcentaje de descuento es obligatorio.'
+            )
+
+        if porcentaje < 0 or porcentaje > 50:
+            raise forms.ValidationError(
+                'El porcentaje de descuento debe estar entre 0 y 50.'
+            )
+
+        return porcentaje
+
+    # VALIDAR DESCRIPCIÓN
+
+    def clean_descripcion(self):
+        descripcion = self.cleaned_data.get('descripcion')
+
+        if not descripcion:
+            return descripcion
+
+        descripcion = descripcion.strip()
+
+        if len(descripcion) < 10:
+            raise forms.ValidationError(
+                'La descripción debe tener al menos 10 caracteres.'
+            )
+
+        if not re.fullmatch(
+            r'[a-zA-Z0-9áéíóúÁÉÍÓÚüÜñÑ\s.,#*/()_-]+',
+            descripcion
+        ):
+            raise forms.ValidationError(
+                'La descripción contiene caracteres no permitidos.'
+            )
+
+        return descripcion
+
+    # VALIDAR FECHAS Y ASOCIACIÓN
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        fecha_inicio = cleaned_data.get('fecha_inicio')
+        fecha_fin = cleaned_data.get('fecha_fin')
+
+        if fecha_inicio and fecha_fin:
+            if fecha_fin < fecha_inicio:
+                self.add_error(
+                    'fecha_fin',
+                    'La fecha de finalización no puede '
+                    'ser anterior a la fecha de inicio.'
+                )
+
+        codigo_producto = cleaned_data.get('codigo_producto')
+        codigo_servicio = cleaned_data.get('codigo_servicio')
+
+        if bool(codigo_producto) == bool(codigo_servicio):
+            raise forms.ValidationError(
+                'La promoción debe estar asociada a un solo producto '
+                'o a un solo servicio, no a ambos.'
+            )
+
+        return cleaned_data

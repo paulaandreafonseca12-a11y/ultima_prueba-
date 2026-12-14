@@ -1,0 +1,256 @@
+from multiprocessing import context
+
+from django.shortcuts import render, redirect, get_object_or_404 # type: ignore
+from django.contrib.auth.decorators import login_required
+from django.urls import reverse
+from django.contrib import messages # type: ignore
+from django.core.mail import send_mail
+from django.views.decorators.http import require_POST
+
+from usuarios.forms import RegistroForm
+from usuarios.models import Usuario, RolUsuario
+from .models import Servicios, Calificacion
+from .forms import ServiciosForm, ServiciosEditarForm, CalificacionForm, ResponderCalificacionForm
+
+
+
+
+
+
+
+def servicios(request):
+    servicios = Servicios.objects.all()
+    context = {
+        'titulo': 'Nuestros Servicios',
+        'servicios': servicios 
+    }
+    return render(request, 'servicios/servicios.html', context)
+
+def registro(request, servicio_pk):
+    servicio = get_object_or_404(Servicios, pk=servicio_pk)
+
+    # Si el usuario ya está autenticado, lo enviamos directo a la reserva
+    if request.user.is_authenticated:
+        return redirect('crear_reserva', servicio_id=servicio_pk)
+
+    # Capturamos la URL de destino original (si existe)
+    next_url = request.GET.get('next') or request.POST.get('next') or ''
+
+    if request.method == 'POST':
+        form = RegistroForm(request.POST)
+        if form.is_valid():
+            user = form.save(commit=False)
+
+            # rol es un CharField con choices, se asigna el valor directamente
+            user.rol = RolUsuario.CLIENTE
+
+            # Seguridad extra
+            user.is_staff = False
+            user.is_superuser = False
+
+            user.save()
+
+            messages.success(
+                request,
+                "✅ Usuario registrado como cliente con éxito."
+            )
+            
+            # Si no hay un destino explícito, lo mandamos a la reserva del servicio actual
+            if not next_url:
+                next_url = reverse('crear_reserva', args=[servicio.pk])
+
+            return redirect(f"{reverse('login')}?next={next_url}")
+        
+    else:
+        form = RegistroForm()
+        
+    context = {
+        'titulo': f'Registro para {servicio.nombre}',
+        'servicio': servicio,
+        'form': form,
+        'next': next_url # Pasamos 'next' al contexto para el template
+    }
+    return render(request, 'usuarios/registro.html', context)
+
+
+def login(request):
+    context = {
+        'titulo': 'Iniciar Sesión'
+    }
+    return render(request, 'login/reservas.html', context)
+
+@login_required
+def crear_servicios(request):
+    if not (request.user.is_staff or getattr(request.user, 'rol', None) == RolUsuario.ADMIN):
+        messages.error(request, "Acceso denegado. Solo administradores.")
+        return redirect('listado-admin')
+
+    if request.method == 'POST':
+        form = ServiciosForm(request.POST, request.FILES)
+        if form.is_valid():
+            
+            form.save()
+            messages.success(request, "Servicio creado con éxito.")
+            return redirect('listado-admin') 
+        else:
+            messages.error(request, "Error al crear el servicio. Revisa los campos.")
+    else:
+        form = ServiciosForm()
+    
+    return render(request, 'servicios/agregar_servicios.html', {
+        'form': form,
+        'titulo': 'Crear Nuevo Servicio'
+    })
+
+
+def listado_admin(request):
+    servicios = Servicios.objects.all()
+    activos = Servicios.objects.filter(estado=True).count()
+    inactivos = Servicios.objects.filter(estado=False).count()
+    context = {
+        'titulo': 'Listado de Servicios',
+        'servicios': servicios,
+        'total_servicios': servicios.count(),
+        'activos': activos,
+        'inactivos': inactivos,
+    }
+    return render(request, 'servicios/listado-admin.html', context)
+
+
+
+@login_required
+def editar_servicios(request, pk):
+    if not (request.user.is_staff or getattr(request.user, 'rol', None) == RolUsuario.ADMIN):
+        messages.error(request, "Acceso denegado.")
+        return redirect('listado-admin')
+
+    servicio = get_object_or_404(Servicios, pk=pk)
+    if request.method == 'POST':
+        # ERROR CORREGIDO: se debe usar 'servicio' (el objeto), no 'servicios' (la clase/modelo)
+        form = ServiciosEditarForm(request.POST, request.FILES, instance=servicio)
+        if form.is_valid():
+            form.save()
+            messages.success(request, f"Servicio {servicio.nombre} actualizado.")
+            return redirect('listado-admin')
+    else:
+        form = ServiciosEditarForm(instance=servicio)
+    context = {
+        'form': form,
+        'servicio': servicio
+        }
+
+    return render(request, 'servicios/editar_servicios.html', context)
+
+@login_required
+@require_POST
+def eliminar_servicios(request, pk):
+    if not (request.user.is_staff or getattr(request.user, 'rol', None) == RolUsuario.ADMIN):
+        messages.error(request, "Acceso denegado.")
+        return redirect('listado-admin')
+
+    servicio = get_object_or_404(Servicios, pk=pk)
+    servicio.delete()
+    messages.success(request, 'Servicio eliminado.')
+    return redirect('listado-admin')
+
+@login_required
+
+
+
+
+def calificacion_view(request):
+    calificaciones = Calificacion.objects.all()
+    context = {
+        'titulo': 'Califica Nuestros Servicios',
+        'calificaciones': calificaciones
+    }
+    return render(request, 'servicios/calificacion.html', context)
+
+def listado_calificacion(request):
+    calificaciones = Calificacion.objects.all()
+    context = {
+        'titulo': 'Listado de Calificaciones',
+        'calificaciones': calificaciones,
+        'total_calificaciones': calificaciones.count(),
+        'positivas': calificaciones.filter(puntuacion__gte=4).count(),
+        'negativas': calificaciones.filter(puntuacion__lte=2).count(),
+    }
+    return render(request, 'servicios/listado-calificacion.html', context)
+
+def responder_calificacion(request, pk):
+    # Seguridad: Solo administradores
+    if not request.user.is_authenticated or not (request.user.is_staff or getattr(request.user, 'rol', None) == RolUsuario.ADMIN):
+        messages.error(request, "Acceso denegado. Solo los administradores pueden responder calificaciones.")
+        return redirect('listado-calificacion')
+
+    calificacion = get_object_or_404(Calificacion, pk=pk)
+    form = ResponderCalificacionForm(request.POST or None)
+
+    # cliente es FK directa a Usuario (o None si no se pudo enlazar).
+    # Ya no hace falta buscar por nombre.
+    nombre_cliente = calificacion.cliente.get_full_name() if calificacion.cliente else calificacion.cliente_nombre
+    correo_destino = calificacion.cliente.email if calificacion.cliente else None
+
+    if request.method == 'POST':
+        if form.is_valid():
+            texto_respuesta = form.cleaned_data['respuesta']
+
+            if correo_destino:
+                asunto = "Respuesta a tu calificación - ChichaBarber"
+                cuerpo = f"Hola {nombre_cliente},\n\nEl administrador respondió: {texto_respuesta}"
+                try:
+                    send_mail(
+                        asunto, cuerpo, 'chichabarber39@gmail.com',
+                        [correo_destino], fail_silently=False
+                    )
+                    messages.success(request, f"Respuesta enviada a {correo_destino}")
+                except Exception as e:
+                    messages.error(request, f"Error al enviar correo: {e}")
+            else:
+                messages.warning(request, "Se procesó la respuesta, pero no se encontró un correo para este cliente.")
+            
+            return redirect('listado-calificacion')
+            
+    else:
+        form = ResponderCalificacionForm()
+    
+    context = {
+        'form': form,
+        'calificacion': calificacion,
+        'titulo': f'Responder a {nombre_cliente}'
+    }
+    return render(request, 'servicios/responder-calificacion.html', context)
+
+def guardar_calificacion_view(request):
+    form = CalificacionForm(request.POST or None)
+    if request.method == 'POST' and form.is_valid():
+        calificacion = form.save(commit=False)
+
+        if request.user.is_authenticated:
+            calificacion.cliente = request.user
+            calificacion.cliente_nombre = (
+                request.user.get_full_name().strip()
+                or request.user.email
+                or request.user.get_username()
+            )
+
+        calificacion.save()
+        messages.success(request, "¡Gracias por tu calificación!")
+        return redirect('calificacion')
+
+    return render(request, 'servicios/agregar-calificacion.html', {
+        'form': form,
+        'titulo': 'Califica nuestros servicios',
+    })
+
+@login_required
+@require_POST
+def eliminar_calificacion(request, pk):
+    if not (request.user.is_staff or getattr(request.user, 'rol', None) == RolUsuario.ADMIN):
+        messages.error(request, "Acceso denegado. Solo administradores.")
+        return redirect('listado-calificacion')
+
+    calificacion = get_object_or_404(Calificacion, pk=pk)
+    calificacion.delete()
+    messages.success(request, 'Calificación eliminada.')
+    return redirect('listado-calificacion')

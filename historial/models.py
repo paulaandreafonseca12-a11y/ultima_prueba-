@@ -1,0 +1,83 @@
+from django.db import models
+from usuarios.models import Usuario
+from catalogo.models import DetalleProducto  
+
+
+# ==========================================================
+# 1. BITÁCORA DE ACTIVIDAD GENERAL
+# ==========================================================
+class Bitacora(models.Model):
+    codigo = models.AutoField(primary_key=True)
+    codigo_usuario = models.ForeignKey(
+        Usuario,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bitacoras",
+        verbose_name="Usuario"
+    )
+    codigo_detalle_producto = models.ForeignKey( 
+        DetalleProducto,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="bitacoras_producto",
+        verbose_name="Producto Asociado")
+    accion = models.CharField(
+        max_length=150,
+        verbose_name="Acción Realizada"
+    )
+    modulo = models.CharField(
+        max_length=50,
+        blank=True,
+        null=True,
+        verbose_name="Módulo/App"
+    )
+    descripcion = models.TextField(
+        blank=True,
+        null=True,
+        verbose_name="Descripción Detallada"
+    )
+    ip_origen = models.GenericIPAddressField(
+        blank=True,
+        null=True,
+        verbose_name="Dirección IP"
+    )
+    fecha = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name="Fecha y Hora"
+    )
+
+    @property
+    def hora(self):
+        return self.fecha
+
+    @property
+    def tipo_cambio(self):
+        if 'entrada' in self.accion.lower():
+            return 'entrada'
+        if 'salida' in self.accion.lower():
+            return 'salida'
+        return self.accion
+
+    @property
+    def motivo(self):
+        return self.descripcion
+
+    @property
+    def observaciones(self):
+        return self.descripcion
+
+    def __str__(self):
+        usuario_str = self.codigo_usuario.email if self.codigo_usuario else "Sistema/Anonimo"
+        return f"[{self.fecha.strftime('%Y-%m-%d %H:%M')}] {usuario_str} - {self.accion}"
+
+    class Meta:
+        verbose_name = "Bitácora"
+        verbose_name_plural = "Bitácoras"
+        ordering = ["-fecha"]
+
+
+
+
+
